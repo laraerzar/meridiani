@@ -5,3 +5,5 @@
 .claude/
 CLAUDE*.md
 AGENTS.md
+data-prep/raw/
+data-prep/node_modules/
