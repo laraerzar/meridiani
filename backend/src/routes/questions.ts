@@ -2,7 +2,9 @@ import { eq, sql } from "drizzle-orm";
 import { Router } from "express";
 import { db } from "../db/index.js";
 import { questions } from "../db/schema.js";
-import { scoreAnswer, scoreCountryAnswer, type LngLat } from "../scoring.js";
+import { featureGeometry, featureShape } from "../featureShapes.js";
+import { locationNames } from "../locationNames.js";
+import { scoreAnswer, scoreCountryAnswer, scoreFeatureAnswer, type LngLat } from "../scoring.js";
 
 const QUESTIONS_PER_GAME = 10;
 
@@ -10,6 +12,10 @@ const QUESTIONS_PER_GAME = 10;
 const gameModeCategories = {
   cities: "capitals",
   countries: "countries",
+  lakes: "lakes",
+  islands: "islands",
+  rivers: "rivers",
+  landforms: "landforms",
 } as const;
 
 const isGameMode = (value: unknown): value is keyof typeof gameModeCategories =>
@@ -47,7 +53,10 @@ questionsRouter.get("/", async (req, res) => {
     .orderBy(sql`random()`)
     .limit(QUESTIONS_PER_GAME);
 
-  res.json(rows);
+  // Ime v imenovalniku za kartico po odgovoru (besedilo vprašanja je v tožilniku)
+  res.json(
+    rows.map((row) => (locationNames[row.id] ? { ...row, locationName: locationNames[row.id] } : row)),
+  );
 });
 
 questionsRouter.post("/check", async (req, res) => {
@@ -68,9 +77,17 @@ questionsRouter.post("/check", async (req, res) => {
   }
 
   const { country, ...correctAnswer } = question;
-  const score = country
-    ? scoreCountryAnswer(answer, correctAnswer, country)
-    : scoreAnswer(answer, correctAnswer);
+  if (country) {
+    res.json({ correctAnswer, ...scoreCountryAnswer(answer, correctAnswer, country) });
+    return;
+  }
 
-  res.json({ correctAnswer, ...score });
+  // Jezera, otoki, reke, gorovja z obrisom: obris pošljemo šele po oddaji, za prikaz na zemljevidu
+  const shape = featureShape(questionId as number);
+  if (shape) {
+    res.json({ correctAnswer, correctShape: featureGeometry(shape), ...scoreFeatureAnswer(answer, shape) });
+    return;
+  }
+
+  res.json({ correctAnswer, ...scoreAnswer(answer, correctAnswer) });
 });

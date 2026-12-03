@@ -16,6 +16,26 @@ export const gameText = {
       description: 'Odkrij države in njihove regije.',
       icon: '🗺️',
     },
+    lakes: {
+      name: 'Jezera',
+      description: 'Klikni kamorkoli na iskano jezero.',
+      icon: '💧',
+    },
+    islands: {
+      name: 'Otoki',
+      description: 'Klikni kamorkoli na iskani otok.',
+      icon: '🏝️',
+    },
+    rivers: {
+      name: 'Reke',
+      description: 'Klikni čim bližje strugi iskane reke.',
+      icon: '🌊',
+    },
+    landforms: {
+      name: 'Gorovja in nižine',
+      description: 'Poišči gorovja, nižine in polotoke Evrope.',
+      icon: '⛰️',
+    },
     guessCountry: {
       name: 'Ugotovi državo',
       description: 'Na zemljevidu je označena država. Čim hitreje vpiši njeno ime.',

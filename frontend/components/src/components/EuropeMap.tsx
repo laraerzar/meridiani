@@ -13,7 +13,17 @@ import {
 } from 'maplibre-gl';
 import styles from './EuropeMap.module.css';
 import 'maplibre-gl/dist/maplibre-gl.css';
-import type { Feature, FeatureCollection, GeoJsonProperties, Geometry, LineString, Position } from 'geojson';
+import type {
+  Feature,
+  FeatureCollection,
+  GeoJsonProperties,
+  Geometry,
+  LineString,
+  MultiLineString,
+  MultiPolygon,
+  Polygon,
+  Position,
+} from 'geojson';
 
 const INITIAL_VIEW = {
   center: [4, 52.5] as [number, number],
@@ -105,6 +115,29 @@ const getCountryColor = (country: unknown) =>
 
 const ANSWER_LINE_SOURCE = 'answer-connector-source';
 const ANSWER_LINE_LAYER = 'answer-connector-layer';
+const ANSWER_SHAPE_SOURCE = 'answer-shape-source';
+const ANSWER_SHAPE_LAYERS = ['answer-shape-fill', 'answer-shape-outline', 'answer-shape-line'];
+
+export type AnswerShape = Polygon | MultiPolygon | LineString | MultiLineString;
+
+const removeAnswerShape = (map: MapGL) => {
+  for (const layer of ANSWER_SHAPE_LAYERS) {
+    if (map.getLayer(layer)) map.removeLayer(layer);
+  }
+  if (map.getSource(ANSWER_SHAPE_SOURCE)) map.removeSource(ANSWER_SHAPE_SOURCE);
+};
+
+const shapeBounds = (shape: AnswerShape) => {
+  const bounds = new LngLatBounds();
+  const positions: Position[] =
+    shape.type === 'LineString'
+      ? shape.coordinates
+      : shape.type === 'MultiLineString' || shape.type === 'Polygon'
+        ? shape.coordinates.flat()
+        : shape.coordinates.flat(2);
+  for (const [lng, lat] of positions) bounds.extend([lng, lat]);
+  return bounds;
+};
 
 export interface EuropeMapRefHandle {
   remove: (r: Marker | Popup) => void;
@@ -113,6 +146,8 @@ export interface EuropeMapRefHandle {
   clear: () => void;
   highlightCountries: (countries: string[] | null) => void;
   showAnswerLocation: (lngLat: LngLat) => void;
+  // Nariše obris pravilnega odgovora (ploskev ali reko) in pomakne pogled nanj
+  showAnswerShape: (shape: AnswerShape, color: string) => void;
   addDottedLine: (start: LngLat, end: LngLat) => void;
 
   addAnswerMarker: (lngLat: LngLat) => Marker | null;
@@ -355,8 +390,11 @@ const EuropeMap = ({ ref, ...props }: EuropeMapProps) => {
   const handlersRef = useRef({ onClick, onLoaded });
   const geojsonRef = useRef(geojson);
   const answerColorRef = useRef('#daa208');
+  // Ko je prikazan obris (jezero, otok …), imata oznaka in kartica njegovo barvo, ne barve države
+  const shapeColorRef = useRef<string | null>(null);
 
   const getAnswerColor = (lngLat: LngLat) => {
+    if (shapeColorRef.current) return shapeColorRef.current;
     const feature = geojsonRef.current.features.find((feature) =>
       containsPoint(feature, lngLat),
     );
@@ -427,6 +465,8 @@ const EuropeMap = ({ ref, ...props }: EuropeMapProps) => {
         if (map?.getSource(ANSWER_LINE_SOURCE)) {
           map.removeSource(ANSWER_LINE_SOURCE);
         }
+        if (map) removeAnswerShape(map);
+        shapeColorRef.current = null;
 
         if (map?.getLayer('highlight-fill')) {
           map.setFilter('highlight-fill', NOTHING_FILTER);
@@ -463,6 +503,39 @@ const EuropeMap = ({ ref, ...props }: EuropeMapProps) => {
           zoom: Math.min(map.getZoom() + 0.45, 6),
           duration: 650,
         });
+      },
+      showAnswerShape: (shape, color) => {
+        const map = mapInstance.current;
+        if (!map) return;
+        removeAnswerShape(map);
+        shapeColorRef.current = color;
+
+        map.addSource(ANSWER_SHAPE_SOURCE, { type: 'geojson', data: shape });
+
+        if (shape.type === 'Polygon' || shape.type === 'MultiPolygon') {
+          map.addLayer({
+            id: 'answer-shape-fill',
+            type: 'fill',
+            source: ANSWER_SHAPE_SOURCE,
+            paint: { 'fill-color': color, 'fill-opacity': 0.45 },
+          });
+          map.addLayer({
+            id: 'answer-shape-outline',
+            type: 'line',
+            source: ANSWER_SHAPE_SOURCE,
+            paint: { 'line-color': color, 'line-width': 2, 'line-opacity': 0.95 },
+          });
+        } else {
+          map.addLayer({
+            id: 'answer-shape-line',
+            type: 'line',
+            source: ANSWER_SHAPE_SOURCE,
+            layout: { 'line-cap': 'round', 'line-join': 'round' },
+            paint: { 'line-color': color, 'line-width': 4, 'line-opacity': 0.9 },
+          });
+        }
+
+        map.fitBounds(shapeBounds(shape), { padding: 80, maxZoom: 6, duration: 650 });
       },
       addDottedLine: (start, end) => {
         const map = mapInstance.current;

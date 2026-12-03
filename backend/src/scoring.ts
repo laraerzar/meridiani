@@ -1,4 +1,5 @@
 import { isInsideCountry, nearestCountryBoundaryDistance } from "./countryShapes.js";
+import { distanceToFeatureKm, type FeatureShape } from "./featureShapes.js";
 
 export interface LngLat {
   lng: number;
@@ -45,3 +46,7 @@ export const scoreCountryAnswer = (answer: LngLat, _correctAnswer: LngLat, count
 
   return resultForDistance(nearestCountryBoundaryDistance(answer, country));
 };
+
+
+export const scoreFeatureAnswer = (answer: LngLat, shape: FeatureShape) =>
+  resultForDistance(distanceToFeatureKm(answer, shape));
