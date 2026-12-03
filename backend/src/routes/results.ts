@@ -2,7 +2,7 @@ import { Router } from "express";
 import { db } from "../db/index.js";
 import { requireAuth } from "../auth.js";
 import { scoreAnswer, scoreCountryAnswer } from "../scoring.js";
-import { and, asc, count, desc, eq, inArray, sql } from "drizzle-orm";
+import { and, asc, count, desc, eq, inArray, sql, max } from "drizzle-orm";
 import { QUESTIONS_PER_GAME, gameModeCategories, isGameMode, isLngLat } from "./questions.js";
 
 import {
@@ -11,6 +11,7 @@ import {
     gameResultAnswers,
     gameResults,
     questions,
+    guessCountries,
     type NewGameResultAnswer,
 } from "../db/schema.js";
 
@@ -22,6 +23,11 @@ const MAX_DURATION_MS = 24 * 60 * 60 * 1000;
 const DEFAULT_HISTORY_LIMIT = 20;
 const MAX_HISTORY_LIMIT = 100;
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+// teme za ponovitev: kategorija je šibka, če ima vsaj toliko odgovorov in manjšo uspešnost (v %)
+const REVIEW_MIN_CATEGORY_ANSWERS = 5;
+const REVIEW_WEAK_ACCURACY = 70;
+const REVIEW_QUESTION_LIMIT = 5;
 
 type Transaction = Parameters<Parameters<typeof db.transaction>[0]>[0];
 type ResultAnswer = Omit<NewGameResultAnswer, "resultId" | "position">; // odgovor brez resultId, ki ga dobim komaj po vstavljanju igre
@@ -277,4 +283,84 @@ resultsRouter.get("/stats", async (_req, res) => {
             .orderBy(gameResultAnswers.category);
 
     res.json(rows.map((row) => ({ ...row, accuracy: Math.round((row.correct / row.answered) * 100) })));
+});
+
+// teme za ponovitev: šibke kategorije in vprašanja, na katera je uporabnik nazadnje odgovoril napačno
+resultsRouter.get("/review", async (_req, res) => {
+    const userId = res.locals.userId as string;
+
+    const correct = sql<number>`count(*) filter (where ${gameResultAnswers.isCorrect})`.mapWith(Number);
+    const accuracy = sql`count(*) filter (where ${gameResultAnswers.isCorrect})::float / count(*)`;
+    const ofUser = eq(gameResults.userId, userId);
+
+    const categoryRows = await db
+        .select({ category: gameResultAnswers.category, answered: count(), correct })
+        .from(gameResultAnswers)
+        .innerJoin(gameResults, eq(gameResultAnswers.resultId, gameResults.id))
+        .where(ofUser)
+        .groupBy(gameResultAnswers.category)
+        .orderBy(asc(accuracy));
+
+    // premalo odgovorov še ne pove dosti, zato take kategorije ne štejejo kot šibke
+    const categories = categoryRows
+        .map((row) => ({ ...row, accuracy: Math.round((row.correct / row.answered) * 100) }))
+        .filter((row) => row.answered >= REVIEW_MIN_CATEGORY_ANSWERS && row.accuracy < REVIEW_WEAK_ACCURACY);
+
+    // ko uporabnik na vprašanje odgovori pravilno, izgine iz seznama
+    const lastAnswerCorrect = sql<boolean>`(array_agg(${gameResultAnswers.isCorrect} order by ${gameResults.playedAt} desc))[1]`;
+    const questionRows = await db
+        .select({
+            questionId: gameResultAnswers.questionId,
+            category: gameResultAnswers.category,
+            attempts: count(),
+            correct,
+            lastPlayedAt: max(gameResults.playedAt),
+        })
+            .from(gameResultAnswers)
+            .innerJoin(gameResults, eq(gameResultAnswers.resultId, gameResults.id))
+            .where(ofUser)
+            .groupBy(gameResultAnswers.category, gameResultAnswers.questionId)
+            .having(sql`not ${lastAnswerCorrect}`)
+            .orderBy(asc(accuracy), desc(count()), desc(max(gameResults.playedAt)))
+            .limit(REVIEW_QUESTION_LIMIT);
+
+    // besedilo vprašanja: pri guess_country iz guess_countries, drugje iz questions
+    const guessIds = questionRows.filter((row) => row.category === "guess_country").map((row) => row.questionId);
+    const mapIds = questionRows.filter((row) => row.category !== "guess_country").map((row) => row.questionId);
+
+    const [mapQuestions, countries] = await Promise.all([
+        mapIds.length
+        ? db
+            .select({ id: questions.id, prompt: questions.prompt, fact: questions.fact, lng: questions.lng, lat: questions.lat })
+            .from(questions)
+            .where(inArray(questions.id, mapIds))
+        : [],
+        guessIds.length
+        ? db.select({ id: guessCountries.id, name: guessCountries.name }).from(guessCountries).where(inArray(guessCountries.id, guessIds))
+        : [],
+    ]);
+
+    const mapById = new Map(mapQuestions.map((row) => [row.id, row]));
+    const countryById = new Map(countries.map((row) => [row.id, row]));
+
+    const questionDetails = (category: string, questionId: number) => {
+        if (category === "guess_country") {
+            const country = countryById.get(questionId);
+            return country && { prompt: `Prepoznaj državo: ${country.name}`, fact: "", location: null };
+        }
+        const question = mapById.get(questionId);
+        return question && { prompt: question.prompt, fact: question.fact, location: { lng: question.lng, lat: question.lat } };
+    };
+
+    const reviewQuestions = questionRows.flatMap((row) => {
+        const details = questionDetails(row.category, row.questionId);
+
+        // vprašanja, ki ga seed medtem ni več vnesel, ne prikažemo
+        if (!details)
+            return [];
+        
+        return [{ ...row, ...details, accuracy: Math.round((row.correct / row.attempts) * 100) }];
+    });
+
+    res.json({ categories, questions: reviewQuestions });
 });
