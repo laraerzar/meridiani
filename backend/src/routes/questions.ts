@@ -4,18 +4,18 @@ import { db } from "../db/index.js";
 import { questions } from "../db/schema.js";
 import { scoreAnswer, scoreCountryAnswer, type LngLat } from "../scoring.js";
 
-const QUESTIONS_PER_GAME = 10;
+export const QUESTIONS_PER_GAME = 10;
 
 // Način igre na frontendu in kategorija vprašanj, ki jo uporablja
-const gameModeCategories = {
+export const gameModeCategories = {
   cities: "capitals",
   countries: "countries",
 } as const;
 
-const isGameMode = (value: unknown): value is keyof typeof gameModeCategories =>
+export const isGameMode = (value: unknown): value is keyof typeof gameModeCategories =>
   typeof value === "string" && Object.hasOwn(gameModeCategories, value);
 
-const isLngLat = (value: unknown): value is LngLat => {
+export const isLngLat = (value: unknown): value is LngLat => {
   const { lng, lat } = (value ?? {}) as Record<string, unknown>;
   return (
     typeof lng === "number" &&
