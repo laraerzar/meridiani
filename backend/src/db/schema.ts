@@ -1,6 +1,8 @@
 import { sql } from "drizzle-orm";
 import {
+  boolean,
   doublePrecision,
+  index,
   integer,
   pgEnum,
   pgTable,
@@ -9,7 +11,7 @@ import {
   timestamp,
   uniqueIndex,
   uuid,
-  varchar,
+  varchar
 } from "drizzle-orm/pg-core";
 
 export const users = pgTable(
@@ -43,7 +45,7 @@ export const questionCategory = pgEnum("question_category", [
   "lakes",
   "rivers",
   "basins",
-  "guess_country",
+  "guess_country"
 ]);
 
 export const questions = pgTable("questions", {
@@ -101,8 +103,65 @@ export const countryGuessRounds = pgTable(
   (t) => [primaryKey({ columns: [t.gameId, t.position] })],
 );
 
+// 
+export const gameResults = pgTable(
+  "game_results",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    
+    // ključ načina igre ("cities", "countries", "guess_country"), pozneje bodo še novi načini
+    // trenutno je text in ne enum, da nov način ne zahteva nove migracije
+    mode: text("mode").notNull(),
+
+    // težavnost 1-3, privzeto je 1, dokler se stopnje ne uvedejo
+    level: integer("level").notNull().default(1),
+    points: integer("points").notNull(),
+    correctAnswers: integer("correct_answers").notNull(),
+    totalQuestions: integer("total_questions").notNull(),
+
+    // čas igre je v ms, nastavljen samo pri igrah, ki ga merijo
+    durationMs: integer("duration_ms"),
+    playedAt: timestamp("played_at", { withTimezone: true }).notNull().defaultNow()
+  },
+  (t) => [
+    index("game_results_user_played_idx").on(t.userId, t.playedAt),
+    index("game_results_user_mode_idx").on(t.userId, t.mode),
+  ],
+);
+
+// odgovori v posamezni igri, iz katerih se izračuna statistika po kategorijah in teme za ponovitev
+export const gameResultAnswers = pgTable(
+  "game_result_answers",
+  {
+    resultId: uuid("result_id")
+      .notNull()
+      .references(() => gameResults.id, { onDelete: "cascade" }),
+    position: integer("position").notNull(),
+
+    // brez tujega ključa: pri "guess_country" je to id iz guess_countries, drugje iz questions, seed vprašanja občasno izbriše in znova vnese
+    questionId: integer("question_id").notNull(),
+    category: questionCategory("category").notNull(),
+    isCorrect: boolean("is_correct").notNull(),
+    points: integer("points").notNull().default(0),
+    distanceKm: doublePrecision("distance_km"),
+
+    // za namige
+    hintUsed: boolean("hint_used").notNull().default(false),
+  },
+  (t) => [
+    primaryKey({ columns: [t.resultId, t.position] }),
+    index("game_result_answers_category_idx").on(t.category),
+  ],
+);
+
 export type User = typeof users.$inferSelect;
 export type NewUser = typeof users.$inferInsert;
 export type Question = typeof questions.$inferSelect;
 export type NewQuestion = typeof questions.$inferInsert;
 export type NewGuessCountry = typeof guessCountries.$inferInsert;
+export type GameResult = typeof gameResults.$inferSelect;
+export type NewGameResult = typeof gameResults.$inferInsert;
+export type NewGameResultAnswer = typeof gameResultAnswers.$inferInsert;
