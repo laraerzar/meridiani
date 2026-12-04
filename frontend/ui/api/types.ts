@@ -112,6 +112,39 @@ export interface SavedGameResult {
   playedAt: string;
 }
 
+// uspešnost v eni kategoriji vprašanj čez vse igre uporabnika
+export interface CategoryStat {
+  category: string;
+  answered: number;
+  correct: number;
+  partial: number;
+  accuracy: number;
+  averagePoints: number;
+  averageDistanceKm: number | null;
+}
+
+export interface WeakCategory {
+  category: string;
+  answered: number;
+  correct: number;
+  accuracy: number;
+}
+
+export interface ReviewQuestion {
+  questionId: number;
+  category: string;
+  prompt: string;
+  fact: string;
+  attempts: number;
+  correct: number;
+  accuracy: number;
+}
+
+export interface ReviewTopics {
+  categories: WeakCategory[];
+  questions: ReviewQuestion[];
+}
+
 export type GeoJsonPosition = Position;
 export type GeoJsonGeometry = Geometry;
 export type GeoJsonFeature = Feature<Geometry, GeoJsonProperties>;

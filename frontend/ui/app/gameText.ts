@@ -174,6 +174,34 @@ export const gameText = {
     playAction: 'Začni igrati',
     bestHeading: 'Najboljši rezultati',
     historyHeading: 'Zadnje igre',
+    reviewHeading: 'Teme za ponovitev',
+    reviewIntro: 'Tukaj ti gre še slabše. Vprašanje izgine s seznama, ko nanj odgovoriš pravilno.',
+    reviewEmpty: 'Trenutno nimaš tem za ponovitev. Kar tako naprej! 🎉',
+    weakCategoriesLabel: 'Kategorije za vajo',
+    weakCategory: (accuracy: number, answered: number) => `${accuracy} % pravilnih od ${answered} odgovorov`,
+    reviewQuestionsLabel: 'Vprašanja za ponovitev',
+    attempts: (attempts: number, correct: number) =>
+      `${attempts} ${slovenianPlural(attempts, 'poskus', 'poskusa', 'poskusi', 'poskusov')} · pravilno ${correct}×`,
+    statsHeading: 'Uspešnost po kategorijah',
+    statsLegend: { correct: 'pravilni', partial: 'delno pravilni', wrong: 'napačni' },
+    answered: (answered: number) =>
+      `${answered} ${slovenianPlural(answered, 'odgovor', 'odgovora', 'odgovori', 'odgovorov')}`,
+    accuracy: (accuracy: number) => `${accuracy} % pravilnih`,
+    averageDistance: (distanceKm: number) => `povprečno ${Math.round(distanceKm)} km od cilja`,
+    
+    // imena kategorij iz baze (question_category)
+    categories: {
+      capitals: { name: 'Glavna mesta', icon: '🏙️' },
+      countries: { name: 'Države in regije', icon: '🗺️' },
+      cities: { name: 'Mesta', icon: '🏘️' },
+      landforms: { name: 'Površje', icon: '⛰️' },
+      seas: { name: 'Morja', icon: '🌊' },
+      islands: { name: 'Otoki', icon: '🏝️' },
+      lakes: { name: 'Jezera', icon: '💧' },
+      rivers: { name: 'Reke', icon: '🏞️' },
+      basins: { name: 'Kotline in nižine', icon: '🌄' },
+      guess_country: { name: 'Ugotovi državo', icon: '⏱️' },
+    } as Record<string, { name: string; icon: string }>,
     level: (level: number) => `Raven ${level}`,
     points: (points: number) => `${points} ${slovenianPlural(points, 'točka', 'točki', 'točke', 'točk')}`,
     countriesFound: (countries: number) =>
