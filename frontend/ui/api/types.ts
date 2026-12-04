@@ -106,6 +106,7 @@ export interface SavedGameResult {
   level: number;
   points: number;
   correctAnswers: number;
+  partialAnswers: number;
   totalQuestions: number;
   durationMs: number | null;
   playedAt: string;
@@ -122,3 +123,7 @@ export const COUNTRY_GUESS_MODE = 'guess_country';
 export type SaveGameResult =
   | { mode: QuestionType; level?: number; durationMs?: number; answers: CheckQuestionAnswer[] }
   | { mode: typeof COUNTRY_GUESS_MODE; level?: number; gameId: string };
+
+export interface BestGameResult extends SavedGameResult {
+  gamesPlayed: number;
+}

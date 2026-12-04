@@ -1,6 +1,7 @@
 import type { AuthUser } from '@/api/types';
 import { gameText } from './gameText';
 import styles from './page.module.css';
+import Link from 'next/link';
 
 type AccountControlsProps = {
   user: AuthUser | null;
@@ -29,6 +30,9 @@ function AccountControls({ user, onLogin, onLogout }: AccountControlsProps) {
     <div className={styles.account}>
       <UserIcon />
       <span className={styles.accountName}>{user.username}</span>
+      <Link href="/napredek" className={styles.accountLink}>
+        {gameText.progress.navLabel}
+      </Link>
       <button type="button" className={styles.logout} onClick={onLogout}>
         {gameText.auth.logoutLabel}
       </button>

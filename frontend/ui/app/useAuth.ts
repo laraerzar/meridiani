@@ -3,7 +3,7 @@ import { addAuthorization, ApiError, clearAuthorization } from '@/api/api';
 import { getCurrentUser, login, register } from '@/api/apiAuthService';
 import type { AuthResponse, AuthUser, LoginData, RegistrationData } from '@/api/types';
 
-const TOKEN_KEY = 'meridiani.token';
+export const TOKEN_KEY = 'meridiani.token';
 
 export function useAuth() {
   const [user, setUser] = useState<AuthUser | null>(null);

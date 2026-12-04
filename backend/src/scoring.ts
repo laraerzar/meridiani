@@ -8,6 +8,10 @@ export interface LngLat {
 export type Correctness = "yes" | "partially" | "no";
 export const MAX_POINTS = 1000;
 
+// odgovor je pravilen do 50 km od cilja in delno pravilen do 250 km
+export const CORRECT_DISTANCE_KM = 50;
+export const PARTIAL_DISTANCE_KM = 250;
+
 const distanceInKilometers = (first: LngLat, second: LngLat) => {
   const radians = (degrees: number) => (degrees * Math.PI) / 180;
   const latitudeDifference = radians(second.lat - first.lat);
@@ -27,7 +31,7 @@ export const pointsForDistance = (distanceKm: number) =>
     : Math.round(MAX_POINTS * Math.exp(-(distanceKm - 25) / 600));
 
 const correctnessForDistance = (distanceKm: number): Correctness =>
-  distanceKm <= 50 ? "yes" : distanceKm <= 250 ? "partially" : "no";
+  distanceKm <= CORRECT_DISTANCE_KM ? "yes" : distanceKm <= PARTIAL_DISTANCE_KM ? "partially" : "no";
 
 const resultForDistance = (distanceKm: number) => ({
   distanceKm,

@@ -1,8 +1,8 @@
 import { Router } from "express";
 import { db } from "../db/index.js";
 import { requireAuth } from "../auth.js";
-import { scoreAnswer, scoreCountryAnswer } from "../scoring.js";
-import { and, asc, count, desc, eq, inArray, sql, max } from "drizzle-orm";
+import { scoreAnswer, scoreCountryAnswer, PARTIAL_DISTANCE_KM } from "../scoring.js";
+import { and, asc, count, desc, eq, inArray, sql, max, getTableColumns,  } from "drizzle-orm";
 import { QUESTIONS_PER_GAME, gameModeCategories, isGameMode, isLngLat } from "./questions.js";
 
 import {
@@ -40,6 +40,17 @@ interface ScoredGame {
     durationMs: number | null;
     answers: ResultAnswer[];
 }
+
+// delno pravilen odgovor: ni pravilen, a je od cilja oddaljen največ PARTIAL_DISTANCE_KM
+const isPartialAnswer = sql`(not ${gameResultAnswers.isCorrect} and ${gameResultAnswers.distanceKm} <= ${PARTIAL_DISTANCE_KM})`;
+
+// število delno pravilnih odgovorov posamezne igre, prešteto iz shranjenih odgovorov
+const partialAnswersOfResult = sql<number>`(
+    select count(*) from ${gameResultAnswers}
+    where ${gameResultAnswers.resultId} = ${gameResults.id} and ${isPartialAnswer}
+)`.mapWith(Number);
+
+const resultColumns = { ...getTableColumns(gameResults), partialAnswers: partialAnswersOfResult };
 
 const httpError = (status: number, message: string) => Object.assign(new Error(message), { status });
 
@@ -202,7 +213,10 @@ resultsRouter.post("/", async (req, res) => {
                 .insert(gameResultAnswers)
                 .values(game.answers.map((answer, position) => ({ ...answer, resultId: result.id, position })));
         }
-        return { ...result, answers: game.answers };
+        const partialAnswers = game.answers.filter(
+            ({ isCorrect, distanceKm }) => !isCorrect && distanceKm != null && distanceKm <= PARTIAL_DISTANCE_KM,
+        ).length;
+        return { ...result, partialAnswers, answers: game.answers };
     });
 
     res.status(201).json(saved);
@@ -224,7 +238,7 @@ resultsRouter.get("/", async (req, res) => {
         return;
     }
     const rows = await db
-        .select()
+        .select(resultColumns)
         .from(gameResults)
         .where(and(eq(gameResults.userId, userId), mode ? eq(gameResults.mode, mode) : undefined))
         .orderBy(desc(gameResults.playedAt))
@@ -239,7 +253,7 @@ resultsRouter.get("/best", async (_req, res) => {
 
     // najprej največ točk, nato največ pravilnih, nato najkrajši čas
     const best = await db
-        .selectDistinctOn([gameResults.mode, gameResults.level])
+        .selectDistinctOn([gameResults.mode, gameResults.level], resultColumns)
         .from(gameResults)
         .where(eq(gameResults.userId, userId))
         .orderBy(
@@ -270,6 +284,7 @@ resultsRouter.get("/stats", async (_req, res) => {
             category: gameResultAnswers.category,
             answered: count(),
             correct: sql<number>`count(*) filter (where ${gameResultAnswers.isCorrect})`.mapWith(Number),
+            partial: sql<number>`count(*) filter (where ${isPartialAnswer})`.mapWith(Number),
             averagePoints: sql<number>`round(avg(${gameResultAnswers.points}))`.mapWith(Number),
             averageDistanceKm: sql<number | null>`round(avg(${gameResultAnswers.distanceKm})::numeric, 1)`.mapWith(
                 (value) => (value === null ? null : Number(value)),

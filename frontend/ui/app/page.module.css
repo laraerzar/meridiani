@@ -101,7 +101,8 @@ button.account:hover {
   white-space: nowrap;
 }
 
-.logout {
+.logout,
+.accountLink {
   margin-left: 0.25rem;
   padding: 0 0 0 0.7rem;
   border: 0;
@@ -113,12 +114,19 @@ button.account:hover {
   font-weight: 650;
 }
 
-.logout:hover {
+.accountLink {
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.logout:hover,
+.accountLink:hover {
   color: var(--color-primary);
 }
 
 button.account:focus-visible,
-.logout:focus-visible {
+.logout:focus-visible,
+.accountLink:focus-visible {
   outline: 3px solid var(--color-focus);
   outline-offset: 3px;
 }

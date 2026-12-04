@@ -1,5 +1,21 @@
 import type { LngLat } from '@/api/types';
 
+// dvojina in množina
+const slovenianPlural = (count: number, one: string, two: string, few: string, many: string) => {
+  const lastTwo = Math.abs(count) % 100;
+
+  if (lastTwo === 1)
+    return one;
+
+  if (lastTwo === 2)
+    return two;
+
+  if (lastTwo === 3 || lastTwo === 4)
+    return few;
+
+  return many;
+};
+
 export const gameText = {
   metadata: {
     title: 'Meridiani | Razišči Evropo',
@@ -142,6 +158,40 @@ export const gameText = {
     chooseModeDescription: 'Izberi izziv in začni raziskovati Evropo.',
     resume: 'Nadaljuj igro',
     newGame: 'Začni novo igro',
+  },
+  progress: {
+    navLabel: 'Moj napredek',
+    backLabel: '← Nazaj na igro',
+    eyebrow: 'TVOJA POT PO EVROPI',
+    title: 'Moj napredek',
+    greeting: (username: string) => `Živjo, ${username}!`,
+    totalGames: (games: number) => `Skupaj odigranih iger: ${games}`,
+    loading: 'Nalaganje napredka...',
+    loginRequired: 'Za ogled napredka se prijavi na začetnem zaslonu igre!',
+    loginAction: 'Na začetni zaslon',
+    loadError: 'Napredka ni bilo mogoče naložiti.',
+    emptyState: 'Odigraj prvo igro in tu se bo pokazal tvoj napredek.',
+    playAction: 'Začni igrati',
+    bestHeading: 'Najboljši rezultati',
+    historyHeading: 'Zadnje igre',
+    level: (level: number) => `Raven ${level}`,
+    points: (points: number) => `${points} ${slovenianPlural(points, 'točka', 'točki', 'točke', 'točk')}`,
+    countriesFound: (countries: number) =>
+      `${countries} ${slovenianPlural(countries, 'država', 'državi', 'države', 'držav')}`,
+    correct: (correct: number, total: number) => `${correct}/${total} pravilnih`,
+    correctAnswers: (count: number) =>
+      `${count} ${slovenianPlural(count, 'pravilen', 'pravilna', 'pravilni', 'pravilnih')}`,
+    partialAnswers: (count: number) => `${count} delno`,
+    wrongAnswers: (count: number) =>
+      `${count} ${slovenianPlural(count, 'napačen', 'napačna', 'napačni', 'napačnih')}`,
+    gamesPlayed: (games: number) => `Odigrano ${games}×`,
+    columns: {
+      date: 'Datum',
+      mode: 'Način',
+      score: 'Rezultat',
+      correct: 'Odgovori',
+      time: 'Čas',
+    },
   },
   auth: {
     eyebrow: 'MERIDIANI',
