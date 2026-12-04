@@ -36,6 +36,7 @@ export type ResultSummaryProps = {
   onReplay: () => void;
   content: ResultSummaryContent;
   stat?: { label: ReactNode; value: ReactNode };
+  extraActions?: ReactNode;
 };
 
 const ResultSummary = ({
@@ -47,6 +48,7 @@ const ResultSummary = ({
   onReplay,
   content,
   stat,
+  extraActions,
 }: ResultSummaryProps) => {
   const percentage = totalQuestions === 0 ? 0 : Math.round((correctAnswers / totalQuestions) * 100);
   const maximumPoints = totalQuestions * maxPointsPerQuestion;
@@ -194,6 +196,7 @@ const ResultSummary = ({
       </div>
 
       <div className={styles.actions}>
+        {extraActions}
         <GameButton type="new-game" label={content.replayLabel} onClick={onReplay} />
       </div>
     </section>

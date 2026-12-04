@@ -38,6 +38,9 @@ import {
 } from '@/service/countryGuessService';
 import { getMapGeoData } from '@/service/geoService';
 import { checkQuestionAnswer, getLeaderboard, getQuestionsForType } from '@/service/questionsService';
+import { saveGameResult } from '@/service/resultsService';
+import { ApiError } from '@/api/api';
+import { COUNTRY_GUESS_MODE, type LoginData, type RegistrationData, type SaveGameResult } from '@/api/types';
 import { formatCoordinates, formatPlaceName, formatTime, gameText } from './gameText';
 import { GAME_MODES, type GameMode, type GamePhase, type QuestionResult, useGame } from './useGame';
 import { useAuth } from './useAuth';
@@ -73,6 +76,8 @@ const pointsPerCountryHit = 1;
 const STOPWATCH_INTERVAL_MS = 100;
 const DEFAULT_DISPLAY: EuropeMapDisplay = { country: true };
 
+type SaveStatus = 'idle' | 'saving' | 'saved' | 'loginRequired' | 'error';
+
 const errorMessage = (error: unknown) => (error instanceof Error ? error.message : gameText.errors.unknown);
 
 function Game() {
@@ -100,6 +105,11 @@ function Game() {
   >(GAME_MODES[0].id);
   const leaderboardRequestId = useRef(0);
   const [mapError, setMapError] = useState<string | null>(null);
+  const [saveStatus, setSaveStatus] = useState<SaveStatus>('idle');
+  
+  // rezultat, ki čaka na prijavo ali ponovni poskus
+  const pendingSave = useRef<SaveGameResult | null>(null);
+  const saveRequestId = useRef(0);
   const [leaderboardError, setLeaderboardError] = useState<string | null>(null);
   const gameState = game.phase;
   const display = game.activeMode?.display ?? DEFAULT_DISPLAY;
@@ -141,9 +151,82 @@ function Game() {
     modeRequestId.current += 1;
     answerRequestId.current += 1;
     checkingAnswer.current = false;
+    saveRequestId.current += 1;
+    pendingSave.current = null;
+    setSaveStatus('idle');
     clearMap();
     dispatch({ type: 'reset', phase });
   };
+
+  // shrani rezultat končane igre, neprijavljen igralec dobi poziv k prijavi
+  const saveResult = async (request: SaveGameResult, isLoggedIn = auth.user !== null) => {
+    pendingSave.current = request;
+
+    if (!isLoggedIn) {
+      setSaveStatus('loginRequired');
+      return;
+    }
+    const requestId = ++saveRequestId.current;
+    setSaveStatus('saving');
+
+    try {
+      const saved = await saveGameResult(request);
+
+      if (requestId !== saveRequestId.current)
+        return;
+
+      pendingSave.current = null;
+      setSaveStatus(saved ? 'saved' : 'idle');
+
+    }
+    catch (error) {
+      if (requestId !== saveRequestId.current)
+        return;
+
+      if (error instanceof ApiError && error.status === 409) {
+        // strežnik ima ta rezultat že shranjen
+        pendingSave.current = null;
+        setSaveStatus('saved');
+        return;
+      }
+      setSaveStatus(error instanceof ApiError && error.status === 401 ? 'loginRequired' : 'error');
+    }
+  };
+
+  // po prijavi na koncu igre se rezultat, ki je čakal, takoj shrani
+  const login = async (data: LoginData) => {
+    await auth.login(data);
+
+    if (pendingSave.current)
+      void saveResult(pendingSave.current, true);
+  };
+
+  const register = async (data: RegistrationData) => {
+    await auth.register(data);
+
+    if (pendingSave.current)
+      void saveResult(pendingSave.current, true);
+  };
+
+  // prikaže se ob gumbu Igraj znova na zaslonu z rezultatom
+  const saveAction =
+    saveStatus === 'loginRequired' ? (
+      <button type="button" className={styles.saveAction} onClick={() => setIsAuthOpen(true)}>
+        {gameText.saveResult.loginRequired}
+      </button>
+    ) : saveStatus === 'error' ? (
+      <button
+        type="button"
+        className={styles.saveAction}
+        onClick={() => pendingSave.current && void saveResult(pendingSave.current)}
+      >
+        {gameText.saveResult.error}
+      </button>
+    ) : saveStatus === 'saving' || saveStatus === 'saved' ? (
+      <span className={styles.saveAction} role="status">
+        {gameText.saveResult[saveStatus]}
+      </span>
+    ) : null;
 
   const start = () => {
     dispatch({ type: 'error', message: null });
@@ -289,6 +372,8 @@ function Game() {
             : gameText.feedback.correctLocation(formatCoordinates(result.correctAnswer));
 
       const questionResult: QuestionResult = {
+        questionId: currentQuestion.id,
+        answerCoordinates: game.selectedCoordinates,
         prompt: currentQuestion.prompt,
         submittedAnswer: answer,
         correctAnswer: formatCoordinates(result.correctAnswer),
@@ -325,6 +410,15 @@ function Game() {
     if (!isAnswerSubmitted || checkingAnswer.current) return;
     if (game.questionIndex === game.questions.length - 1) {
       dispatch({ type: 'phase', phase: 'completed' });
+
+      if (game.activeMode?.kind === 'map') {
+        void saveResult({
+          mode: game.activeMode.type,
+          answers: game.questionResults.flatMap(({ questionId, answerCoordinates }) =>
+            questionId !== undefined && answerCoordinates ? [{ questionId, answer: answerCoordinates }] : [],
+          ),
+        });
+      }
       return;
     }
     clearMap();
@@ -349,6 +443,10 @@ function Game() {
         quality: round.isCorrect ? 'good' : 'bad',
       })),
     });
+
+    // igre, končane brez enega samega odgovora, ne shranimo
+    if (result.rounds.length > 0)
+      void saveResult({ mode: COUNTRY_GUESS_MODE, gameId });
   };
 
   // Brez odgovora je to preskok države
@@ -539,6 +637,7 @@ function Game() {
               questionResults={game.questionResults}
               onReplay={newGame}
               content={isCountryGuess ? COUNTRY_GUESS_SUMMARY_CONTENT : RESULT_SUMMARY_CONTENT}
+              extraActions={saveAction}
               stat={
                 isCountryGuess
                   ? { label: gameText.countryGuess.timeLabel, value: formatTime(game.elapsedMs) }
@@ -685,7 +784,7 @@ function Game() {
           ))}
       </CardsModal>
       {isAuthOpen && (
-        <AuthDialog onClose={() => setIsAuthOpen(false)} onLogin={auth.login} onRegister={auth.register} />
+        <AuthDialog onClose={() => setIsAuthOpen(false)} onLogin={login} onRegister={register} />
       )}
       <footer className={styles.projectFooter}>
         <strong>{gameText.footer.name}</strong>

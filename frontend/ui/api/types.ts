@@ -100,7 +100,25 @@ export enum QuestionType {
   CITIES = 'cities',
 }
 
+export interface SavedGameResult {
+  id: string;
+  mode: string;
+  level: number;
+  points: number;
+  correctAnswers: number;
+  totalQuestions: number;
+  durationMs: number | null;
+  playedAt: string;
+}
+
 export type GeoJsonPosition = Position;
 export type GeoJsonGeometry = Geometry;
 export type GeoJsonFeature = Feature<Geometry, GeoJsonProperties>;
 export type MapGeoData = FeatureCollection<Geometry, GeoJsonProperties>;
+
+export const COUNTRY_GUESS_MODE = 'guess_country';
+
+// pri igrah na zemljevidu strežnik točke izračuna sam iz klikov, pri Ugotovi državo pa iz stanja igre
+export type SaveGameResult =
+  | { mode: QuestionType; level?: number; durationMs?: number; answers: CheckQuestionAnswer[] }
+  | { mode: typeof COUNTRY_GUESS_MODE; level?: number; gameId: string };

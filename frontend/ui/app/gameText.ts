@@ -89,6 +89,12 @@ export const gameText = {
       pointsUnit: 'od 1',
     },
   },
+  saveResult: {
+    saving: 'Shranjujem rezultat…',
+    saved: '✓ Rezultat je shranjen',
+    loginRequired: 'Prijavi se in shrani rezultat',
+    error: 'Shranjevanje ni uspelo, poskusi znova',
+  },
   errors: {
     unknown: 'Prišlo je do napake. Poskusi znova.',
     mapApiFallback: (error: string) =>

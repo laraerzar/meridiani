@@ -45,6 +45,10 @@ export type QuestionResult = {
   pointsEarned: number;
   quality: 'good' | 'medium' | 'bad';
   distanceKm?: number;
+  
+  // za shranjevanje rezultata, strežnik točke ponovno izračuna iz klika
+  questionId?: number;
+  answerCoordinates?: LngLat;
 };
 
 export type GameData = {

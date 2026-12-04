@@ -201,6 +201,25 @@ button.account:focus-visible,
   border-top: 1px solid #f1c5a5;
 }
 
+.saveAction {
+  padding: 0.8rem 1.25rem;
+  border: 0;
+  border-radius: 999px;
+  color: var(--color-surface);
+  font: inherit;
+  font-size: 0.85rem;
+  font-weight: 800;
+  line-height: 1.2;
+  cursor: pointer;
+}
+
+span.saveAction {
+  border: 1px solid #b9dcc4;
+  background: #eef8f1;
+  color: #1f6b3a;
+  cursor: default;
+}
+
 .projectFooter {
   position: absolute;
   z-index: 2;
