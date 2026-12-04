@@ -56,6 +56,7 @@ export interface QuestionAnswerFeedback {
   correctness: 'yes' | 'no' | 'partially';
   points: number;
   distanceKm: number;
+  correctShape?: Geometry;
 }
 
 export interface CountryGuessQuestion extends Question {
@@ -98,6 +99,10 @@ export interface CountryGuessResult {
 export enum QuestionType {
   COUNTRIES = 'countries',
   CITIES = 'cities',
+  LAKES = 'lakes',
+  ISLANDS = 'islands',
+  RIVERS = 'rivers',
+  LANDFORMS = 'landforms',
 }
 
 export interface SavedGameResult {

@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react';
 import type {
+  AnswerShape,
   EuropeMapClickEvent,
   EuropeMapDisplay,
   EuropeMapRefHandle,
@@ -37,6 +38,7 @@ import {
   skipCountry,
 } from '@/service/countryGuessService';
 import { getMapGeoData } from '@/service/geoService';
+import { QuestionType } from '@/api/types';
 import { checkQuestionAnswer, getLeaderboard, getQuestionsForType } from '@/service/questionsService';
 import { saveGameResult } from '@/service/resultsService';
 import { ApiError } from '@/api/api';
@@ -77,6 +79,15 @@ const STOPWATCH_INTERVAL_MS = 100;
 const DEFAULT_DISPLAY: EuropeMapDisplay = { country: true };
 
 type SaveStatus = 'idle' | 'saving' | 'saved' | 'loginRequired' | 'error';
+
+// Barva obrisa pravilnega odgovora glede na način igre
+const DEFAULT_SHAPE_COLOR = '#1f6fd1';
+const SHAPE_COLORS: Partial<Record<QuestionType, string>> = {
+  [QuestionType.LAKES]: '#1f6fd1',
+  [QuestionType.RIVERS]: '#1f6fd1',
+  [QuestionType.ISLANDS]: '#2f9e5b',
+  [QuestionType.LANDFORMS]: '#a5622c',
+};
 
 const errorMessage = (error: unknown) => (error instanceof Error ? error.message : gameText.errors.unknown);
 
@@ -332,11 +343,18 @@ function Game() {
 
   const guessedLocation = selectedMarker.current?.getLngLat();
 
-  if (guessedLocation) {
-    mapRef.current?.addDottedLine(guessedLocation, correctLocation);
+  if (result.correctShape) {
+    // Jezera, otoki, reke, gorovja: pokažemo cel obris. Črtkana črta do središča bi bila
+    // zavajajoča, ker se razdalja meri do roba obrisa oziroma do struge reke.
+    const shapeColor =
+      game.activeMode?.kind === 'map' ? SHAPE_COLORS[game.activeMode.type] ?? DEFAULT_SHAPE_COLOR : DEFAULT_SHAPE_COLOR;
+    mapRef.current?.showAnswerShape(result.correctShape as AnswerShape, shapeColor);
+  } else {
+    if (guessedLocation) {
+      mapRef.current?.addDottedLine(guessedLocation, correctLocation);
+    }
+    mapRef.current?.showAnswerLocation(correctLocation);
   }
-
-  mapRef.current?.showAnswerLocation(correctLocation);
   mapRef.current?.addAnswerMarker(correctLocation);
 
   const distance = result.distanceKm;

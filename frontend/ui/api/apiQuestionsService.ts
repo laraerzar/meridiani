@@ -31,7 +31,15 @@ const isQuestion = (value: unknown): value is Question =>
   (typeof value.locationName === 'undefined' ||
   typeof value.locationName === 'string');
 
-const isLeaderboardEntry = (value: unknown): value is LeaderboardEntry =>
+const SHAPE_TYPES = ['Polygon', 'MultiPolygon', 'LineString', 'MultiLineString'];
+
+const isShape = (value: unknown): value is NonNullable<QuestionAnswerFeedback['correctShape']> =>
+  isRecord(value) &&
+  typeof value.type === 'string' &&
+  SHAPE_TYPES.includes(value.type) &&
+  Array.isArray(value.coordinates);
+
+const isLeaderboardEntry =(value: unknown): value is LeaderboardEntry =>
   isRecord(value) &&
   typeof value.name === 'string' &&
   typeof value.score === 'number' &&
@@ -55,7 +63,8 @@ export const checkQuestionAnswer = async (
     typeof data.points !== 'number' ||
     !Number.isFinite(data.points) ||
     typeof data.distanceKm !== 'number' ||
-    !Number.isFinite(data.distanceKm)
+    !Number.isFinite(data.distanceKm) ||
+    (data.correctShape !== undefined && !isShape(data.correctShape))
   ) {
     throw new TypeError('Invalid question answer feedback returned by the API');
   }
@@ -65,6 +74,7 @@ export const checkQuestionAnswer = async (
     correctness: data.correctness,
     points: data.points,
     distanceKm: data.distanceKm,
+    correctShape: data.correctShape,
   };
 };
 
