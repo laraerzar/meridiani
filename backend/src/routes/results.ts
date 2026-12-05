@@ -1,9 +1,11 @@
 import { Router } from "express";
 import { db } from "../db/index.js";
 import { requireAuth } from "../auth.js";
-import { scoreAnswer, scoreCountryAnswer, PARTIAL_DISTANCE_KM } from "../scoring.js";
+import { scoreAnswer, scoreCountryAnswer, PARTIAL_DISTANCE_KM, scoreFeatureAnswer, LngLat } from "../scoring.js";
 import { and, asc, count, desc, eq, inArray, sql, max, getTableColumns,  } from "drizzle-orm";
 import { QUESTIONS_PER_GAME, gameModeCategories, isGameMode, isLngLat } from "./questions.js";
+import { MIN_LEVEL, MAX_LEVEL, isLevel } from "../scoring.js";
+import { mapGameRounds, mapGames } from "../db/schema.js";
 
 import {
     countryGuessGames,
@@ -17,8 +19,6 @@ import {
 
 const COUNTRY_GUESS_MODE = "guess_country";
 const POINTS_PER_COUNTRY_HIT = 1; // enako kot na frontendu, 1 točka za vsako uganjeno državo
-const MIN_LEVEL = 1;
-const MAX_LEVEL = 3;
 const MAX_DURATION_MS = 24 * 60 * 60 * 1000;
 const DEFAULT_HISTORY_LIMIT = 20;
 const MAX_HISTORY_LIMIT = 100;
@@ -33,7 +33,8 @@ type Transaction = Parameters<Parameters<typeof db.transaction>[0]>[0];
 type ResultAnswer = Omit<NewGameResultAnswer, "resultId" | "position">; // odgovor brez resultId, ki ga dobim komaj po vstavljanju igre
 
 interface ScoredGame {
-    id?: string;
+    id: string;
+    level: number;
     points: number;
     correctAnswers: number;
     totalQuestions: number;
@@ -54,71 +55,52 @@ const resultColumns = { ...getTableColumns(gameResults), partialAnswers: partial
 
 const httpError = (status: number, message: string) => Object.assign(new Error(message), { status });
 
-const isLevel = (value: unknown): value is number =>
-    Number.isInteger(value) && (value as number) >= MIN_LEVEL && (value as number) <= MAX_LEVEL;
-
 const isDuration = (value: unknown): value is number =>
     Number.isInteger(value) && (value as number) >= 0 && (value as number) <= MAX_DURATION_MS;
 
-// igra na zemljevidu, odjemalec pošlje samo klike, točke izračuna strežnik, da jih ni mogoče ponarediti
 const scoreMapGame = async (
     tx: Transaction,
     mode: keyof typeof gameModeCategories,
-    answers: unknown,
-    durationMs: unknown,
+    gameId: unknown,
 ): Promise<ScoredGame> => {
-    if (!Array.isArray(answers) || answers.length === 0 || answers.length > QUESTIONS_PER_GAME)
-        throw httpError(400, `answers mora biti seznam z 1 do ${QUESTIONS_PER_GAME} odgovori`);
-    
-    for (const item of answers) {
-        const { questionId, answer } = (item ?? {}) as Record<string, unknown>;
+    if (typeof gameId !== "string" || !UUID_PATTERN.test(gameId))
+        throw httpError(400, `Za način ${mode} telo zahteve mora vsebovati gameId`);
 
-        if (!Number.isInteger(questionId) || !isLngLat(answer))
-            throw httpError(400, "Vsak odgovor mora vsebovati questionId in answer z lng in lat");
-    }
-    const ids = answers.map(({ questionId }) => questionId as number);
+    const [game] = await tx.select().from(mapGames).where(eq(mapGames.id, gameId));
 
-    if (new Set(ids).size !== ids.length)
-        throw httpError(400, "Isto vprašanje je v igri lahko samo enkrat");
-    
-    if (durationMs !== undefined && !isDuration(durationMs))
-        throw httpError(400, "durationMs mora biti nenegativno celo število milisekund");
+    if (!game)
+        throw httpError(404, `Igra ${gameId} ne obstaja`);
+    if (game.mode !== mode)
+        throw httpError(400, "Način igre se ne ujema z igro");
+    if (!game.finishedAt)
+        throw httpError(409, "Igra še ni končana");
+
+    const rounds = await tx
+        .select()
+        .from(mapGameRounds)
+        .where(eq(mapGameRounds.gameId, gameId))
+        .orderBy(asc(mapGameRounds.position));
 
     const category = gameModeCategories[mode];
-    const rows = await tx
-        .select({ id: questions.id, category: questions.category, lng: questions.lng, lat: questions.lat, country: questions.country })
-        .from(questions)
-        .where(inArray(questions.id, ids));
-
-    const questionsById = new Map(rows.map((row) => [row.id, row]));
-
-    const scored = answers.map(({ questionId, answer }): ResultAnswer => {
-        const question = questionsById.get(questionId);
-
-        if (!question || question.category !== category)
-            throw httpError(400, `Vprašanje ${questionId} ne spada v način ${mode}`);
-        
-        const { country, lng, lat } = question;
-
-        const score = country
-            ? scoreCountryAnswer(answer, { lng, lat }, country)
-            : scoreAnswer(answer, { lng, lat });
-
-        return {
-            questionId,
-            category,
-            isCorrect: score.correctness === "yes",
-            points: score.points,
-            distanceKm: score.distanceKm,
-        };
-    });
+    const answers = rounds.map((round): ResultAnswer => ({
+        questionId: round.questionId,
+        category,
+        isCorrect: round.isCorrect ?? false,
+        points: round.points ?? 0,
+        basePoints: round.basePoints ?? 0,
+        distanceKm: round.distanceKm,
+        answerTimeMs: round.answerTimeMs,
+    }));
 
     return {
-        points: scored.reduce((sum, answer) => sum + (answer.points ?? 0), 0),
-        correctAnswers: scored.filter(({ isCorrect }) => isCorrect).length,
-        totalQuestions: scored.length,
-        durationMs: (durationMs as number | undefined) ?? null,
-        answers: scored,
+        // rezultat dobi isti id kot igra, zato iste igre ni mogoče shraniti dvakrat
+        id: gameId,
+        level: game.level, // raven vzamemo iz igre, ne iz zahtevka
+        points: answers.reduce((sum, answer) => sum + (answer.points ?? 0), 0),
+        correctAnswers: answers.filter(({ isCorrect }) => isCorrect).length,
+        totalQuestions: answers.length,
+        durationMs: answers.reduce((sum, answer) => sum + (answer.answerTimeMs ?? 0), 0),
+        answers,
     };
 };
 
@@ -148,6 +130,7 @@ const scoreCountryGuessGame = async (tx: Transaction, gameId: unknown): Promise<
             questionId: countryId,
             category: "guess_country",
             isCorrect: status === "correct",
+            basePoints: status === "correct" ? POINTS_PER_COUNTRY_HIT : 0,
             points: status === "correct" ? POINTS_PER_COUNTRY_HIT : 0,
         }));
 
@@ -156,6 +139,7 @@ const scoreCountryGuessGame = async (tx: Transaction, gameId: unknown): Promise<
     return {
         // rezultat dobi isti id kot igra, zato iste igre ni mogoče shraniti dvakrat
         id: gameId,
+        level: MIN_LEVEL, // pri guess_country ni ravni, zato vedno 1
         points: hits * POINTS_PER_COUNTRY_HIT,
         correctAnswers: hits,
         totalQuestions: rounds.length,
@@ -172,36 +156,30 @@ resultsRouter.use(requireAuth);
 // shrani rezultat končane igre
 resultsRouter.post("/", async (req, res) => {
     const userId = res.locals.userId as string;
-    const { mode, level = MIN_LEVEL, answers, durationMs, gameId } = (req.body ?? {}) as Record<string, unknown>;
+    const { mode, gameId } = (req.body ?? {}) as Record<string, unknown>;
 
     if (mode !== COUNTRY_GUESS_MODE && !isGameMode(mode)) {
-        res.status(400).json({
-            error: `Parameter mode mora biti eden od: ${[...Object.keys(gameModeCategories), COUNTRY_GUESS_MODE].join(", ")}`,
-        });
-        return;
-    }
-    if (!isLevel(level)) {
-        res.status(400).json({ error: `level mora biti celo število od ${MIN_LEVEL} do ${MAX_LEVEL}` });
+        res.status(400).json({ error: `Parameter mode mora biti eden od: ${[...Object.keys(gameModeCategories), COUNTRY_GUESS_MODE].join(", ")}` });
         return;
     }
     const saved = await db.transaction(async (tx) => {
         const game =
             mode === COUNTRY_GUESS_MODE
                 ? await scoreCountryGuessGame(tx, gameId)
-                : await scoreMapGame(tx, mode, answers, durationMs);
+                : await scoreMapGame(tx, mode, gameId);
 
         const [result] = await tx
             .insert(gameResults)
             .values({
-                ...(game.id ? { id: game.id } : {}),
+                id: game.id,
                 userId,
                 mode,
-                level,
+                level: game.level,
                 points: game.points,
                 correctAnswers: game.correctAnswers,
                 totalQuestions: game.totalQuestions,
                 durationMs: game.durationMs,
-        })
+            })
             .onConflictDoNothing()
             .returning();
 
