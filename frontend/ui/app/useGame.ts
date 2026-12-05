@@ -73,6 +73,8 @@ export type QuestionResult = {
   pointsEarned: number;
   quality: 'good' | 'medium' | 'bad';
   distanceKm?: number;
+  bonusPoints?: number;
+  withinTimeLimit?: boolean;
   
   // za shranjevanje rezultata, strežnik točke ponovno izračuna iz klika
   questionId?: number;
@@ -94,6 +96,10 @@ export type GameData = {
   error: string | null;
   elapsedMs: number;
   countryGuessGameId: string | null;
+  level: number;
+  mapGameId: string | null;
+  bonusPoints?: number;
+  withinTimeLimit?: boolean;
 };
 
 export type GameAction =
@@ -101,7 +107,7 @@ export type GameAction =
   | { type: "phase"; phase: GamePhase }
   | { type: "error"; message: string | null }
   | { type: "loading"; modeId: number | null }
-  | { type: "modeLoaded"; mode: GameMode; questions: GameData["questions"]; countryGuessGameId?: string }
+  | { type: "modeLoaded"; mode: GameMode; questions: GameData["questions"]; level: number; countryGuessGameId?: string; mapGameId?: string; bonusPoints?: number; withinTimeLimit?: boolean }
   | { type: "selectAnswer"; coordinates: LngLat; answer: string }
   | {
       type: "submitAnswer";
@@ -133,6 +139,10 @@ export const initialGameData = (phase: GamePhase = "ready"): GameData => ({
   error: null,
   elapsedMs: 0,
   countryGuessGameId: null,
+  level: 1,
+  mapGameId: null,
+  bonusPoints: undefined,
+  withinTimeLimit: undefined,
 });
 
 export const gameReducer = (state: GameData, action: GameAction): GameData => {
@@ -151,7 +161,11 @@ export const gameReducer = (state: GameData, action: GameAction): GameData => {
         phase: "started",
         activeMode: action.mode,
         questions: action.questions,
+        level: action.level,
         countryGuessGameId: action.countryGuessGameId ?? null,
+        mapGameId: action.mapGameId ?? null,
+        bonusPoints: action.bonusPoints ?? undefined,
+        withinTimeLimit: action.withinTimeLimit ?? undefined,
       };
     case "selectAnswer":
       return {

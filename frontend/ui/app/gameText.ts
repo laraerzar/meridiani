@@ -4,14 +4,11 @@ import type { LngLat } from '@/api/types';
 const slovenianPlural = (count: number, one: string, two: string, few: string, many: string) => {
   const lastTwo = Math.abs(count) % 100;
 
-  if (lastTwo === 1)
-    return one;
+  if (lastTwo === 1) return one;
 
-  if (lastTwo === 2)
-    return two;
+  if (lastTwo === 2) return two;
 
-  if (lastTwo === 3 || lastTwo === 4)
-    return few;
+  if (lastTwo === 3 || lastTwo === 4) return few;
 
   return many;
 };
@@ -20,6 +17,20 @@ export const gameText = {
   metadata: {
     title: 'Meridiani | Razišči Evropo',
     description: 'Razišči Evropo z interaktivnimi kvizi na zemljevidu.',
+  },
+  levels: {
+    label: 'Težavnost',
+    names: ['Lahka', 'Srednja', 'Težka'],
+    descriptions: [
+      '',
+      'Odgovor v prvih 10 sekundah prinese +50 % točk.',
+      'Točke dobiš le, če odgovoriš v prvih 10 sekundah.',
+    ],
+    countdownLabel: 'Čas za polne točke',
+    timeUp: ['Brez bonusa', 'Brez bonusa', 'Brez točk'],
+    bonus: (points: number) => `+${points} bonus točk za hiter odgovor`,
+    noBonus: 'Prepočasen odgovor: brez bonusa',
+    tooSlow: 'Prepočasen odgovor: 0 točk',
   },
   modes: {
     capitalCities: {
@@ -208,7 +219,7 @@ export const gameText = {
       `${answered} ${slovenianPlural(answered, 'odgovor', 'odgovora', 'odgovori', 'odgovorov')}`,
     accuracy: (accuracy: number) => `${accuracy} % pravilnih`,
     averageDistance: (distanceKm: number) => `povprečno ${Math.round(distanceKm)} km od cilja`,
-    
+
     // imena kategorij iz baze (question_category)
     categories: {
       capitals: { name: 'Glavna mesta', icon: '🏙️' },
@@ -230,8 +241,7 @@ export const gameText = {
     correctAnswers: (count: number) =>
       `${count} ${slovenianPlural(count, 'pravilen', 'pravilna', 'pravilni', 'pravilnih')}`,
     partialAnswers: (count: number) => `${count} delno`,
-    wrongAnswers: (count: number) =>
-      `${count} ${slovenianPlural(count, 'napačen', 'napačna', 'napačni', 'napačnih')}`,
+    wrongAnswers: (count: number) => `${count} ${slovenianPlural(count, 'napačen', 'napačna', 'napačni', 'napačnih')}`,
     gamesPlayed: (games: number) => `Odigrano ${games}×`,
     columns: {
       date: 'Datum',

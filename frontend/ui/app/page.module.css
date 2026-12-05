@@ -288,3 +288,51 @@ span.saveAction {
     transition: none;
   }
 }
+
+.levelPicker {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.levelLabel {
+  font-weight: 600;
+  margin-right: 4px;
+}
+.levelOption {
+  padding: 6px 14px;
+  border-radius: 999px;
+  border: 1px solid currentColor;
+  background: transparent;
+  cursor: pointer;
+  color: inherit;
+}
+.levelOptionActive {
+  background: #1f6fd1;
+  border-color: #1f6fd1;
+  color: #fff;
+}
+.levelDescription {
+  flex-basis: 100%;
+  margin: 0;
+  font-size: 0.9rem;
+  opacity: 0.8;
+}
+.countdown {
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+  min-width: 3.5ch;
+}
+.timeNote {
+  position: fixed;
+  top: 96px;
+  left: 50%;
+  transform: translateX(-50%);
+  margin: 0;
+  padding: 6px 12px;
+  border-radius: 8px;
+  background: rgba(0, 0, 0, 0.7);
+  color: #fff;
+  font-size: 0.9rem;
+}

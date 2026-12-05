@@ -40,3 +40,4 @@ export const getLeaderboard = (gameModeId: number): Promise<LeaderboardEntry[]> 
 export const getQuestionsForType = (
   type: QuestionType,
 ): Promise<Question[]> => service.getQuestionsForType(type);
+

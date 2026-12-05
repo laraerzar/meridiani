@@ -1,4 +1,5 @@
 import { requestJson } from './api';
+import { MapGame, MapAnswerFeedback } from './types';
 import type {
   CheckQuestionAnswer,
   LeaderboardEntry,
@@ -8,8 +9,7 @@ import type {
   QuestionType,
 } from './types';
 
-const isRecord = (value: unknown): value is Record<string, unknown> =>
-  typeof value === 'object' && value !== null;
+const isRecord = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null;
 
 const isLngLat = (value: unknown): value is LngLat =>
   isRecord(value) &&
@@ -27,9 +27,8 @@ const isQuestion = (value: unknown): value is Question =>
   Number.isFinite(value.id) &&
   typeof value.prompt === 'string' &&
   typeof value.hint === 'string' &&
-  typeof value.fact === 'string' && 
-  (typeof value.locationName === 'undefined' ||
-  typeof value.locationName === 'string');
+  typeof value.fact === 'string' &&
+  (typeof value.locationName === 'undefined' || typeof value.locationName === 'string');
 
 const SHAPE_TYPES = ['Polygon', 'MultiPolygon', 'LineString', 'MultiLineString'];
 
@@ -39,7 +38,7 @@ const isShape = (value: unknown): value is NonNullable<QuestionAnswerFeedback['c
   SHAPE_TYPES.includes(value.type) &&
   Array.isArray(value.coordinates);
 
-const isLeaderboardEntry =(value: unknown): value is LeaderboardEntry =>
+const isLeaderboardEntry = (value: unknown): value is LeaderboardEntry =>
   isRecord(value) &&
   typeof value.name === 'string' &&
   typeof value.score === 'number' &&
@@ -89,9 +88,7 @@ export const getQuestionsForType = async (type: QuestionType): Promise<Question[
   return data;
 };
 
-export const getLeaderboard = async (
-  gameModeId: number,
-): Promise<LeaderboardEntry[]> => {
+export const getLeaderboard = async (gameModeId: number): Promise<LeaderboardEntry[]> => {
   const query = new URLSearchParams({ gameModeId: String(gameModeId) });
   const data = await requestJson(`/leaderboard?${query}`);
 
@@ -100,4 +97,68 @@ export const getLeaderboard = async (
   }
 
   return data;
+};
+
+const isMapGame = (value: unknown): value is MapGame =>
+  isRecord(value) &&
+  typeof value.id === 'string' &&
+  typeof value.mode === 'string' &&
+  typeof value.level === 'number' &&
+  typeof value.timeLimitMs === 'number' &&
+  Array.isArray(value.questions) &&
+  value.questions.every(isQuestion);
+
+// strežnik izbere vprašanja in požene uro za prvo vprašanje
+export const createMapGame = async (mode: QuestionType, level: number): Promise<MapGame> => {
+  const data = await requestJson('/map-games', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ mode, level }),
+  });
+
+  if (!isMapGame(data)) throw new TypeError('Invalid map game returned by the API');
+
+  return data;
+};
+
+export const answerMapQuestion = async (
+  gameId: string,
+  body: { questionId: number; answer: LngLat },
+): Promise<MapAnswerFeedback> => {
+  const data = await requestJson(`/map-games/${encodeURIComponent(gameId)}/answer`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(body),
+  });
+
+  const isNumber = (value: unknown): value is number => typeof value === 'number' && Number.isFinite(value);
+
+  if (
+    !isRecord(data) ||
+    !isLngLat(data.correctAnswer) ||
+    !isCorrectness(data.correctness) ||
+    !isNumber(data.points) ||
+    !isNumber(data.basePoints) ||
+    !isNumber(data.bonusPoints) ||
+    !isNumber(data.answerTimeMs) ||
+    !isNumber(data.distanceKm) ||
+    typeof data.withinTimeLimit !== 'boolean' ||
+    typeof data.finished !== 'boolean' ||
+    (data.correctShape !== undefined && !isShape(data.correctShape))
+  ) {
+    throw new TypeError('Invalid map answer returned by the API');
+  }
+
+  return {
+    correctAnswer: data.correctAnswer,
+    correctness: data.correctness,
+    points: data.points,
+    basePoints: data.basePoints,
+    bonusPoints: data.bonusPoints,
+    answerTimeMs: data.answerTimeMs,
+    distanceKm: data.distanceKm,
+    withinTimeLimit: data.withinTimeLimit,
+    finished: data.finished,
+    correctShape: data.correctShape,
+  };
 };

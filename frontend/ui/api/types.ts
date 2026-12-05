@@ -157,10 +157,27 @@ export type MapGeoData = FeatureCollection<Geometry, GeoJsonProperties>;
 
 export const COUNTRY_GUESS_MODE = 'guess_country';
 
+export interface MapGame {
+  id: string;
+  mode: string;
+  level: number;
+  timeLimitMs: number;
+  questions: Question[];
+}
+
+export interface MapAnswerFeedback extends QuestionAnswerFeedback {
+  basePoints: number;   
+  bonusPoints: number;
+  answerTimeMs: number;
+  withinTimeLimit: boolean;
+  finished: boolean;
+}
+
 // pri igrah na zemljevidu strežnik točke izračuna sam iz klikov, pri Ugotovi državo pa iz stanja igre
-export type SaveGameResult =
-  | { mode: QuestionType; level?: number; durationMs?: number; answers: CheckQuestionAnswer[] }
-  | { mode: typeof COUNTRY_GUESS_MODE; level?: number; gameId: string };
+export type SaveGameResult = {
+  mode: QuestionType | typeof COUNTRY_GUESS_MODE;
+  gameId: string;
+};
 
 export interface BestGameResult extends SavedGameResult {
   gamesPlayed: number;
