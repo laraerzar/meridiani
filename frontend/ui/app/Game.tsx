@@ -746,6 +746,7 @@ function Game() {
                 onSubmit={submitAnswer}
                 feedback={feedback}
                 onNext={nextQuestion}
+                hintLabel={gameText.question.hintLabel}
                 onHintUsed={() => {
                   hintUsedRef.current = true;
                 }}

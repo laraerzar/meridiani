@@ -113,6 +113,7 @@ export const gameText = {
     checkingAnswerLabel: 'Preverjanje odgovora…',
     submitLabel: 'Oddaj odgovor',
     nextLabel: 'Naslednje vprašanje',
+    hintLabel: 'Namig (−20 % točk)',
   },
   countryGuess: {
     label: (questionNumber: number, totalQuestions: number) => `Država ${questionNumber} od ${totalQuestions}`,
