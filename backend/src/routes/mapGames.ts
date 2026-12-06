@@ -99,8 +99,8 @@ mapGamesRouter.post("/", async (req, res) => {
 
 // odda odgovor: čas izmeri strežnik, nikoli odjemalec
 mapGamesRouter.post("/:gameId/answer", async (req, res) => {
-  const { gameId } = req.params;
-  const { questionId, answer } = (req.body ?? {}) as Record<string, unknown>;
+  const { gameId } = req.params;  const { questionId, answer, hintUsed } = (req.body ?? {}) as Record<string, unknown>;
+
 
   if (!UUID_PATTERN.test(gameId)) {
     res.status(400).json({ error: "Neveljaven gameId" });
@@ -154,11 +154,14 @@ mapGamesRouter.post("/:gameId/answer", async (req, res) => {
 
     const { correctAnswer, shape, ...score } = scoreQuestion(question, answer);
     const answerTimeMs = now.getTime() - round.shownAt.getTime();
-    const { points, isFast } = applyLevelRules(
+       const { points: levelPoints, isFast } = applyLevelRules(
       score.points,
       game.level,
       answerTimeMs,
     );
+    // namig,igralec dobi 20% manj točk
+    const points =
+      hintUsed === true ? Math.round(levelPoints * 0.8) : levelPoints;
 
     // zahtevek: če sta se hkrati zgodila dva klica, uspe samo prvi
     const claimed = await tx

@@ -107,6 +107,7 @@ function Game() {
   const gameStateRef = useRef(game.phase);
   const selectedMarker = useRef<Marker | null>(null);
   const checkingAnswer = useRef(false);
+  const hintUsedRef = useRef(false);
   const modeRequestId = useRef(0);
   const answerRequestId = useRef(0);
   const [geojson, setGeojson] = useState(getBundledMapGeoData);
@@ -354,6 +355,7 @@ function Game() {
       const result = await answerMapQuestion(game.mapGameId, {
         questionId: currentQuestion.id,
         answer: game.selectedCoordinates,
+        hintUsed: hintUsedRef.current,
       });
       if (requestId !== answerRequestId.current) return;
 
@@ -443,6 +445,7 @@ function Game() {
       return;
     }
     clearMap();
+    hintUsedRef.current = false;
     dispatch({ type: 'nextQuestion' });
   };
 
@@ -743,6 +746,9 @@ function Game() {
                 onSubmit={submitAnswer}
                 feedback={feedback}
                 onNext={nextQuestion}
+                onHintUsed={() => {
+                  hintUsedRef.current = true;
+                }}
                 questionLabel={gameText.question.label(game.questionIndex + 1, game.questions.length)}
               />
             </FloatingPanel>

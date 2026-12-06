@@ -122,7 +122,7 @@ export const createMapGame = async (mode: QuestionType, level: number): Promise<
 
 export const answerMapQuestion = async (
   gameId: string,
-  body: { questionId: number; answer: LngLat },
+  body: { questionId: number; answer: LngLat; hintUsed?: boolean },
 ): Promise<MapAnswerFeedback> => {
   const data = await requestJson(`/map-games/${encodeURIComponent(gameId)}/answer`, {
     method: 'POST',
