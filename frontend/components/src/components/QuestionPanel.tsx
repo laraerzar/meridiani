@@ -1,4 +1,4 @@
-import { useEffect, type ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import GameButton from './GameButton';
 import styles from './QuestionPanel.module.css';
 
@@ -18,17 +18,35 @@ export type QuestionPanelProps = {
   questionLabel?: ReactNode;
   submitLabel?: ReactNode;
   nextLabel?: ReactNode;
+  hintLabel?: ReactNode;
+  onHintUsed?: () => void;
 };
 
-type QuestionContentProps = Pick<QuestionPanelProps, 'question' | 'questionLabel'> & {
+type QuestionContentProps = Pick<QuestionPanelProps, 'question' | 'questionLabel' | 'hintLabel'> & {
+  hintVisible: boolean;
+  canShowHint: boolean;
+  onShowHint: () => void;
   footer?: ReactNode;
 };
 
-const QuestionContent = ({ question, questionLabel, footer }: QuestionContentProps) => (
+const QuestionContent = ({
+  question,
+  questionLabel,
+  hintLabel = 'Namig',
+  hintVisible,
+  canShowHint,
+  onShowHint,
+  footer,
+}: QuestionContentProps) => (
   <div className={styles.content}>
     {questionLabel && <span className={styles.eyebrow}>{questionLabel}</span>}
     <h2 className={styles.question}>{question?.prompt}</h2>
-    {question?.hint && <p className={styles.hint}>{question.hint}</p>}
+    {hintVisible && question?.hint && <p className={styles.hint}>{question.hint}</p>}
+    {canShowHint && !hintVisible && (
+      <button type="button" className={styles.hintButton} onClick={onShowHint}>
+        {hintLabel}
+      </button>
+    )}
     {footer}
   </div>
 );
@@ -42,8 +60,22 @@ const QuestionPanel = ({
   questionLabel,
   submitLabel,
   nextLabel,
+  hintLabel,
+  onHintUsed,
 }: QuestionPanelProps) => {
   const isAnswerSubmitted = feedback !== undefined;
+
+  const [hintVisible, setHintVisible] = useState(false);
+
+  //novo vprašanje,namig je spet skrit
+  useEffect(() => {
+    setHintVisible(false);
+  }, [question?.prompt]);
+
+  const showHint = () => {
+    setHintVisible(true);
+    onHintUsed?.();
+  };
 
   useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {
@@ -73,7 +105,14 @@ const QuestionPanel = ({
 
   return (
     <section className={`${styles.panel} ${feedback ? styles[feedback] : ''}`}>
-      <QuestionContent question={question} questionLabel={questionLabel} />
+      <QuestionContent
+        question={question}
+        questionLabel={questionLabel}
+        hintLabel={hintLabel}
+        hintVisible={hintVisible}
+        canShowHint={Boolean(question?.hint) && !isAnswerSubmitted}
+        onShowHint={showHint}
+      />
       {isAnswerSubmitted ? (
         onNext && <GameButton type="next" onClick={onNext} label={nextLabel} />
       ) : (
