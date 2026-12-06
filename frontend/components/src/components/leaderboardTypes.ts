@@ -39,10 +39,18 @@ export type LeaderboardsProps = LeaderboardsBaseProps &
         tabs: readonly LeaderboardTab[];
         activeTabId: string;
         onTabChange: (tabId: string) => void;
+        subTabs?: readonly LeaderboardTab[];
+        activeSubTabId?: string;
+        onSubTabChange?: (tabId: string) => void;
+        subTabsLabel?: string;
       }
     | {
         tabs?: never;
         activeTabId?: never;
         onTabChange?: never;
+        subTabs?: never;
+        activeSubTabId?: never;
+        onSubTabChange?: never;
+        subTabsLabel?: never;
       }
   );

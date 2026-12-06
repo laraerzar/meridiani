@@ -86,10 +86,12 @@ export const mapGames = pgTable(
 export const mapGameRounds = pgTable(
   "map_game_rounds",
   {
-    gameId: uuid("game_id").notNull().references(() => mapGames.id, { onDelete: "cascade" }),
+    gameId: uuid("game_id")
+      .notNull()
+      .references(() => mapGames.id, { onDelete: "cascade" }),
     position: integer("position").notNull(),
     questionId: integer("question_id").notNull(),
-    
+
     shownAt: timestamp("shown_at", { withTimezone: true }),
     answeredAt: timestamp("answered_at", { withTimezone: true }),
     answerLng: doublePrecision("answer_lng"),

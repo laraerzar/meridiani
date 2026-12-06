@@ -6,12 +6,7 @@ import LeaderboardTabs from './LeaderboardTabs';
 import type { LeaderboardsProps } from './leaderboardTypes';
 import styles from './Leaderboards.module.css';
 
-export type {
-  LeaderboardContent,
-  LeaderboardEntry,
-  LeaderboardTab,
-  LeaderboardsProps,
-} from './leaderboardTypes';
+export type { LeaderboardContent, LeaderboardEntry, LeaderboardTab, LeaderboardsProps } from './leaderboardTypes';
 
 const Leaderboards = ({
   entries,
@@ -20,14 +15,16 @@ const Leaderboards = ({
   tabs,
   activeTabId,
   onTabChange,
+  subTabs,
+  activeSubTabId,
+  onSubTabChange,
+  subTabsLabel,
   isLoading = false,
   loadingLabel = 'Loading leaderboard…',
 }: LeaderboardsProps) => {
   const panelId = useId();
   const hasTabs = tabs !== undefined && tabs.length > 0;
-  const activeTabIndex = hasTabs
-    ? tabs.findIndex((tab) => tab.id === activeTabId)
-    : -1;
+  const activeTabIndex = hasTabs ? tabs.findIndex((tab) => tab.id === activeTabId) : -1;
 
   return (
     <FloatingPanel position="top-right" mobilePosition="bottom-right" size="wide">
@@ -47,12 +44,17 @@ const Leaderboards = ({
             onTabChange={onTabChange}
           />
         )}
+        {subTabs && subTabs.length > 0 && onSubTabChange && activeSubTabId !== undefined && (
+          <LeaderboardTabs
+            tabs={subTabs}
+            activeTabId={activeSubTabId}
+            panelId={panelId}
+            label={subTabsLabel ?? 'Difficulty'}
+            onTabChange={onSubTabChange}
+          />
+        )}
         <div
-          aria-labelledby={
-            activeTabIndex >= 0
-              ? `${panelId}-tab-${activeTabIndex}`
-              : undefined
-          }
+          aria-labelledby={activeTabIndex >= 0 ? `${panelId}-tab-${activeTabIndex}` : undefined}
           aria-busy={isLoading}
           className={styles.panel}
           id={panelId}

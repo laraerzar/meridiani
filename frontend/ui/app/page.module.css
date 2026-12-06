@@ -269,7 +269,6 @@ span.saveAction {
     white-space: nowrap;
   }
 
-  /* Ob štoparici je premalo prostora še za ime načina, gumbi bi prekrili rezultat */
   .activeMode:has(+ .stopwatch) {
     display: none;
   }

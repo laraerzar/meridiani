@@ -4,7 +4,12 @@ import { db } from "../db/index.js";
 import { questions } from "../db/schema.js";
 import { featureGeometry, featureShape } from "../featureShapes.js";
 import { locationNames } from "../locationNames.js";
-import { scoreAnswer, scoreCountryAnswer, scoreFeatureAnswer, type LngLat } from "../scoring.js";
+import {
+  scoreAnswer,
+  scoreCountryAnswer,
+  scoreFeatureAnswer,
+  type LngLat,
+} from "../scoring.js";
 
 export const QUESTIONS_PER_GAME = 10;
 
@@ -18,7 +23,9 @@ export const gameModeCategories = {
   landforms: "landforms",
 } as const;
 
-export const isGameMode = (value: unknown): value is keyof typeof gameModeCategories =>
+export const isGameMode = (
+  value: unknown,
+): value is keyof typeof gameModeCategories =>
   typeof value === "string" && Object.hasOwn(gameModeCategories, value);
 
 export const isLngLat = (value: unknown): value is LngLat => {
@@ -36,7 +43,11 @@ export const questionsRouter = Router();
 questionsRouter.get("/", async (req, res) => {
   const { type } = req.query;
   if (!isGameMode(type)) {
-    res.status(400).json({ error: `Parameter type mora biti eden od: ${Object.keys(gameModeCategories).join(", ")}` });
+    res
+      .status(400)
+      .json({
+        error: `Parameter type mora biti eden od: ${Object.keys(gameModeCategories).join(", ")}`,
+      });
     return;
   }
 
@@ -55,19 +66,31 @@ questionsRouter.get("/", async (req, res) => {
 
   // Ime v imenovalniku za kartico po odgovoru (besedilo vprašanja je v tožilniku)
   res.json(
-    rows.map((row) => (locationNames[row.id] ? { ...row, locationName: locationNames[row.id] } : row)),
+    rows.map((row) =>
+      locationNames[row.id]
+        ? { ...row, locationName: locationNames[row.id] }
+        : row,
+    ),
   );
 });
 
 questionsRouter.post("/check", async (req, res) => {
   const { questionId, answer } = (req.body ?? {}) as Record<string, unknown>;
   if (!Number.isInteger(questionId) || !isLngLat(answer)) {
-    res.status(400).json({ error: "Telo zahteve mora vsebovati questionId in answer z lng in lat" });
+    res
+      .status(400)
+      .json({
+        error: "Telo zahteve mora vsebovati questionId in answer z lng in lat",
+      });
     return;
   }
 
   const [question] = await db
-    .select({ lng: questions.lng, lat: questions.lat, country: questions.country })
+    .select({
+      lng: questions.lng,
+      lat: questions.lat,
+      country: questions.country,
+    })
     .from(questions)
     .where(eq(questions.id, questionId as number));
 
@@ -78,14 +101,21 @@ questionsRouter.post("/check", async (req, res) => {
 
   const { country, ...correctAnswer } = question;
   if (country) {
-    res.json({ correctAnswer, ...scoreCountryAnswer(answer, correctAnswer, country) });
+    res.json({
+      correctAnswer,
+      ...scoreCountryAnswer(answer, correctAnswer, country),
+    });
     return;
   }
 
   // Jezera, otoki, reke, gorovja z obrisom: obris pošljemo šele po oddaji, za prikaz na zemljevidu
   const shape = featureShape(questionId as number);
   if (shape) {
-    res.json({ correctAnswer, correctShape: featureGeometry(shape), ...scoreFeatureAnswer(answer, shape) });
+    res.json({
+      correctAnswer,
+      correctShape: featureGeometry(shape),
+      ...scoreFeatureAnswer(answer, shape),
+    });
     return;
   }
 

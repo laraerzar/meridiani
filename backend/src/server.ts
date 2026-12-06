@@ -19,7 +19,7 @@ app.use("/api/auth", authRouter);
 app.use("/api/questions", questionsRouter);
 app.use("/api/leaderboard", leaderboardRouter);
 app.use("/api/country-guess", countryGuessRouter);
-app.use("/api/results", resultsRouter);  
+app.use("/api/results", resultsRouter);
 app.use("/api/map-games", mapGamesRouter);
 
 const handleError: ErrorRequestHandler = (error, _req, res, _next) => {
@@ -28,7 +28,9 @@ const handleError: ErrorRequestHandler = (error, _req, res, _next) => {
   if (status >= 500) {
     console.error(error);
   }
-  res.status(status).json({ error: status >= 500 ? "Napaka na strežniku" : error.message });
+  res
+    .status(status)
+    .json({ error: status >= 500 ? "Napaka na strežniku" : error.message });
 };
 
 app.use(handleError);

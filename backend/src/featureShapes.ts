@@ -1,7 +1,12 @@
 import { existsSync, readFileSync } from "node:fs";
 import type { LngLat } from "./scoring.js";
 
-const FEATURE_FILES = ["lakes.geojson", "islands.geojson", "rivers.geojson", "mountains.geojson"];
+const FEATURE_FILES = [
+  "lakes.geojson",
+  "islands.geojson",
+  "rivers.geojson",
+  "mountains.geojson",
+];
 
 type Position = number[];
 type Ring = Position[];
@@ -15,7 +20,10 @@ type FeatureGeometry =
   | { type: "MultiLineString"; coordinates: Line[] };
 
 interface FeatureCollection {
-  features: { properties: { questionId: number }; geometry: FeatureGeometry | null }[];
+  features: {
+    properties: { questionId: number };
+    geometry: FeatureGeometry | null;
+  }[];
 }
 
 export type FeatureShape =
@@ -27,11 +35,20 @@ const shapes = new Map<number, FeatureShape>();
 const addGeometry = (questionId: number, geometry: FeatureGeometry) => {
   const existing = shapes.get(questionId);
   if (geometry.type === "Polygon" || geometry.type === "MultiPolygon") {
-    const polygons = geometry.type === "Polygon" ? [geometry.coordinates] : geometry.coordinates;
+    const polygons =
+      geometry.type === "Polygon"
+        ? [geometry.coordinates]
+        : geometry.coordinates;
     const previous = existing?.kind === "area" ? existing.polygons : [];
-    shapes.set(questionId, { kind: "area", polygons: [...previous, ...polygons] });
+    shapes.set(questionId, {
+      kind: "area",
+      polygons: [...previous, ...polygons],
+    });
   } else {
-    const lines = geometry.type === "LineString" ? [geometry.coordinates] : geometry.coordinates;
+    const lines =
+      geometry.type === "LineString"
+        ? [geometry.coordinates]
+        : geometry.coordinates;
     const previous = existing?.kind === "line" ? existing.lines : [];
     shapes.set(questionId, { kind: "line", lines: [...previous, ...lines] });
   }
@@ -40,7 +57,9 @@ const addGeometry = (questionId: number, geometry: FeatureGeometry) => {
 for (const file of FEATURE_FILES) {
   const url = new URL(`./data/${file}`, import.meta.url);
   if (!existsSync(url)) {
-    console.warn(`Obrisi ${file} manjkajo, ta vprašanja se točkujejo po razdalji do točke`);
+    console.warn(
+      `Obrisi ${file} manjkajo, ta vprašanja se točkujejo po razdalji do točke`,
+    );
     continue;
   }
   const collection: FeatureCollection = JSON.parse(readFileSync(url, "utf8"));
@@ -49,7 +68,8 @@ for (const file of FEATURE_FILES) {
   }
 }
 
-export const featureShape = (questionId: number): FeatureShape | undefined => shapes.get(questionId);
+export const featureShape = (questionId: number): FeatureShape | undefined =>
+  shapes.get(questionId);
 
 export const featureGeometry = (shape: FeatureShape): FeatureGeometry =>
   shape.kind === "area"
@@ -61,7 +81,10 @@ const isInsideRing = ({ lng, lat }: LngLat, ring: Ring) => {
   for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
     const [lngA, latA] = ring[i];
     const [lngB, latB] = ring[j];
-    if (latA > lat !== latB > lat && lng < ((lngB - lngA) * (lat - latA)) / (latB - latA) + lngA) {
+    if (
+      latA > lat !== latB > lat &&
+      lng < ((lngB - lngA) * (lat - latA)) / (latB - latA) + lngA
+    ) {
       inside = !inside;
     }
   }
@@ -70,12 +93,18 @@ const isInsideRing = ({ lng, lat }: LngLat, ring: Ring) => {
 
 export const isInsideArea = (point: LngLat, polygons: Polygon[]) =>
   polygons.some(
-    ([outer, ...holes]) => isInsideRing(point, outer) && !holes.some((hole) => isInsideRing(point, hole)),
+    ([outer, ...holes]) =>
+      isInsideRing(point, outer) &&
+      !holes.some((hole) => isInsideRing(point, hole)),
   );
 
 const KM_PER_DEGREE = 111.195;
 
-const segmentDistanceKm = (point: LngLat, [lngA, latA]: Position, [lngB, latB]: Position) => {
+const segmentDistanceKm = (
+  point: LngLat,
+  [lngA, latA]: Position,
+  [lngB, latB]: Position,
+) => {
   const scaleX = Math.cos((point.lat * Math.PI) / 180) * KM_PER_DEGREE;
   const ax = (lngA - point.lng) * scaleX;
   const ay = (latA - point.lat) * KM_PER_DEGREE;
@@ -84,7 +113,10 @@ const segmentDistanceKm = (point: LngLat, [lngA, latA]: Position, [lngB, latB]: 
   const dx = bx - ax;
   const dy = by - ay;
   const lengthSquared = dx * dx + dy * dy;
-  const t = lengthSquared === 0 ? 0 : Math.max(0, Math.min(1, -(ax * dx + ay * dy) / lengthSquared));
+  const t =
+    lengthSquared === 0
+      ? 0
+      : Math.max(0, Math.min(1, -(ax * dx + ay * dy) / lengthSquared));
   return Math.hypot(ax + t * dx, ay + t * dy);
 };
 
@@ -92,7 +124,10 @@ const distanceToLinesKm = (point: LngLat, lines: Line[]) => {
   let nearest = Infinity;
   for (const line of lines) {
     for (let i = 1; i < line.length; i++) {
-      nearest = Math.min(nearest, segmentDistanceKm(point, line[i - 1], line[i]));
+      nearest = Math.min(
+        nearest,
+        segmentDistanceKm(point, line[i - 1], line[i]),
+      );
     }
   }
   return nearest;

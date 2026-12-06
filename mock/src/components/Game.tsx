@@ -40,15 +40,39 @@ function evaluate(q: Question, guess: LonLat): Result {
     const onOtherLand = countries.some(
       (c) => !q.countryIds.includes(String(c.id)) && geoContains(c, guess),
     );
-    if (region.some((f) => geoContains(f, guess)) || (km <= 8 && !onOtherLand)) {
-      return { guess, km: 0, tierKm: 0, inside: true, compareTo: guess, points: MAX_POINTS };
+    if (
+      region.some((f) => geoContains(f, guess)) ||
+      (km <= 8 && !onOtherLand)
+    ) {
+      return {
+        guess,
+        km: 0,
+        tierKm: 0,
+        inside: true,
+        compareTo: guess,
+        points: MAX_POINTS,
+      };
     }
     // Klik tik ob meji še ni zadetek, zato je pri regijah točkovanje malo strožje
     const strictKm = km + 50;
-    return { guess, km, tierKm: strictKm, inside: false, compareTo: point, points: pointsFor(strictKm) };
+    return {
+      guess,
+      km,
+      tierKm: strictKm,
+      inside: false,
+      compareTo: point,
+      points: pointsFor(strictKm),
+    };
   }
   const km = distanceKm(guess, q.target);
-  return { guess, km, tierKm: km, inside: false, compareTo: q.target, points: pointsFor(km) };
+  return {
+    guess,
+    km,
+    tierKm: km,
+    inside: false,
+    compareTo: q.target,
+    points: pointsFor(km),
+  };
 }
 
 function tierOf(r: Result) {
@@ -56,7 +80,8 @@ function tierOf(r: Result) {
   return r.inside ? { ...tier, label: "Zadetek" } : tier;
 }
 
-const tint = (color: string, amount = 12) => `color-mix(in oklab, ${color} ${amount}%, white)`;
+const tint = (color: string, amount = 12) =>
+  `color-mix(in oklab, ${color} ${amount}%, white)`;
 const shade = (color: string) => `color-mix(in oklab, ${color} 60%, black)`;
 const INTRO_MS = 2600;
 
@@ -131,7 +156,9 @@ export default function Game() {
   }, [intro, question.id]);
 
   function handleGuess(guess: LonLat) {
-    setResults((prev) => (prev.length > round ? prev : [...prev, evaluate(question, guess)]));
+    setResults((prev) =>
+      prev.length > round ? prev : [...prev, evaluate(question, guess)],
+    );
   }
 
   function restart() {
@@ -141,7 +168,12 @@ export default function Game() {
 
   return (
     <div className="flex h-dvh flex-col">
-      <GameHeader round={round} results={results} total={total} finished={finished} />
+      <GameHeader
+        round={round}
+        results={results}
+        total={total}
+        finished={finished}
+      />
 
       {finished ? (
         <div className="min-h-0 flex-1 overflow-y-auto">
@@ -227,7 +259,9 @@ function GameHeader({
 
       <div className="mx-auto hidden items-center gap-4 sm:flex">
         <span className="eyebrow">
-          {finished ? "Konec igre" : `Naloga ${round + 1} od ${QUESTIONS.length}`}
+          {finished
+            ? "Konec igre"
+            : `Naloga ${round + 1} od ${QUESTIONS.length}`}
         </span>
         <div className="flex gap-1.5">
           {QUESTIONS.map((q, i) => {
@@ -238,7 +272,11 @@ function GameHeader({
                 key={q.id}
                 className="h-1.5 w-10 rounded-full transition-colors duration-500"
                 style={{
-                  background: done ? KINDS[q.kind].color : current ? "var(--ink)" : "var(--line)",
+                  background: done
+                    ? KINDS[q.kind].color
+                    : current
+                      ? "var(--ink)"
+                      : "var(--line)",
                 }}
               />
             );
@@ -300,7 +338,10 @@ function PromptCard({
       </span>
       <div className="min-w-0 flex-1">
         <div className="flex items-center justify-between gap-2">
-          <span className="text-[11px] font-bold tracking-[0.14em] uppercase" style={{ color: shade(color) }}>
+          <span
+            className="text-[11px] font-bold tracking-[0.14em] uppercase"
+            style={{ color: shade(color) }}
+          >
             {KINDS[question.kind].label}
           </span>
           <span className="font-mono text-[11.5px] text-muted">
@@ -310,7 +351,9 @@ function PromptCard({
         <h1 className="mt-1 text-[20px] leading-[1.15] font-bold tracking-[-0.025em] text-balance text-ink sm:text-[22px]">
           {question.prompt}
         </h1>
-        <p className="mt-1 text-[13px] leading-snug text-ink-soft">{question.instruction}</p>
+        <p className="mt-1 text-[13px] leading-snug text-ink-soft">
+          {question.instruction}
+        </p>
       </div>
     </section>
   );
@@ -340,7 +383,11 @@ function ResultCard({
     // Enter pelje naprej, razen če je fokus na gumbu ali povezavi, ki Enter obdela sama
     const onKey = (e: KeyboardEvent) => {
       if (e.key !== "Enter" || e.repeat) return;
-      if (e.target instanceof Element && e.target.closest("button, a, input, textarea")) return;
+      if (
+        e.target instanceof Element &&
+        e.target.closest("button, a, input, textarea")
+      )
+        return;
       onNext();
     };
     window.addEventListener("keydown", onKey);
@@ -363,10 +410,16 @@ function ResultCard({
               className="inline-flex items-center gap-1.5 rounded-md px-2 py-1 text-[11.5px] font-bold tracking-[0.12em] uppercase"
               style={{ background: tint(color, 16), color: shade(color) }}
             >
-              <span className="h-1.5 w-1.5 rounded-full" style={{ background: color }} />
+              <span
+                className="h-1.5 w-1.5 rounded-full"
+                style={{ background: color }}
+              />
               {tier.label}
             </span>
-            <p className="mt-3 text-[28px] leading-none font-bold tracking-[-0.03em]" style={{ color: kindColor }}>
+            <p
+              className="mt-3 text-[28px] leading-none font-bold tracking-[-0.03em]"
+              style={{ color: kindColor }}
+            >
               {question.answer}
             </p>
             <p className="mt-1.5 text-[13px] text-muted">Pravilni odgovor</p>
@@ -379,13 +432,21 @@ function ResultCard({
             >
               +{points}
             </p>
-            <p className="mt-1.5 text-[12px] text-muted">{tockLabel(result.points)}</p>
+            <p className="mt-1.5 text-[12px] text-muted">
+              {tockLabel(result.points)}
+            </p>
           </div>
         </div>
 
         <dl className="mt-5 grid grid-cols-2 divide-x divide-line rounded-xl border border-line">
           <Stat
-            label={result.inside ? "Znotraj regije" : question.kind === "regija" ? "Do meje" : "Oddaljenost"}
+            label={
+              result.inside
+                ? "Znotraj regije"
+                : question.kind === "regija"
+                  ? "Do meje"
+                  : "Oddaljenost"
+            }
             value={result.inside ? "0 km" : formatKm(result.km)}
           />
           <Stat label="Skupaj" value={String(total)} />
@@ -394,17 +455,27 @@ function ResultCard({
         <div className="mt-4 h-1.5 overflow-hidden rounded-full bg-paper">
           <div
             className="meter-fill h-full rounded-full"
-            style={{ width: `${(result.points / MAX_POINTS) * 100}%`, background: color }}
+            style={{
+              width: `${(result.points / MAX_POINTS) * 100}%`,
+              background: color,
+            }}
           />
         </div>
 
         {/* Na večjem zaslonu je zanimivost v oblačku ob bucici na zemljevidu */}
-        <div className="mt-5 rounded-xl p-4 lg:hidden" style={{ background: tint(kindColor, 6) }}>
+        <div
+          className="mt-5 rounded-xl p-4 lg:hidden"
+          style={{ background: tint(kindColor, 6) }}
+        >
           <p className="eyebrow" style={{ color: shade(kindColor) }}>
             Ali veš?
           </p>
-          <p className="mt-2 text-[14.5px] leading-relaxed text-ink">{question.fact}</p>
-          <p className="mt-3 text-[12px] font-medium text-ink-soft">{question.curriculum}</p>
+          <p className="mt-2 text-[14.5px] leading-relaxed text-ink">
+            {question.fact}
+          </p>
+          <p className="mt-3 text-[12px] font-medium text-ink-soft">
+            {question.curriculum}
+          </p>
         </div>
       </div>
 
@@ -413,17 +484,30 @@ function ResultCard({
           {isLast ? "Poglej rezultat" : "Naslednja naloga"}
           <ArrowIcon className="h-4 w-4" />
         </button>
-        <p className="mt-2 hidden text-center text-[12px] text-muted lg:block">ali pritisni Enter</p>
+        <p className="mt-2 hidden text-center text-[12px] text-muted lg:block">
+          ali pritisni Enter
+        </p>
       </div>
     </section>
   );
 }
 
-function Stat({ label, value, color }: { label: string; value: string; color?: string }) {
+function Stat({
+  label,
+  value,
+  color,
+}: {
+  label: string;
+  value: string;
+  color?: string;
+}) {
   return (
     <div className="flex flex-col-reverse px-3 py-3">
       <dt className="mt-1.5 text-[11px] font-medium text-muted">{label}</dt>
-      <dd className="font-mono text-[18px] leading-none font-semibold text-ink" style={{ color }}>
+      <dd
+        className="font-mono text-[18px] leading-none font-semibold text-ink"
+        style={{ color }}
+      >
         {value}
       </dd>
     </div>
@@ -478,8 +562,14 @@ function Summary({
         </div>
         <div className="mt-3 flex flex-wrap justify-center gap-x-5 gap-y-1.5">
           {(Object.keys(KINDS) as Question["kind"][]).map((k) => (
-            <span key={k} className="flex items-center gap-1.5 text-[12.5px] font-medium text-ink-soft">
-              <span className="h-2 w-2 rounded-full" style={{ background: KINDS[k].color }} />
+            <span
+              key={k}
+              className="flex items-center gap-1.5 text-[12.5px] font-medium text-ink-soft"
+            >
+              <span
+                className="h-2 w-2 rounded-full"
+                style={{ background: KINDS[k].color }}
+              />
               {KINDS[k].plural}
             </span>
           ))}
@@ -500,7 +590,10 @@ function Summary({
             >
               <div className="flex items-center justify-between">
                 <KindPill kind={q.kind} />
-                <span className="text-[11px] font-bold tracking-[0.14em] uppercase" style={{ color: shade(color) }}>
+                <span
+                  className="text-[11px] font-bold tracking-[0.14em] uppercase"
+                  style={{ color: shade(color) }}
+                >
                   {tier.label}
                 </span>
               </div>
@@ -510,10 +603,15 @@ function Summary({
               <p className="mt-1 text-[13.5px] text-ink-soft">{q.answer}</p>
               <div className="mt-auto flex items-end justify-between pt-5">
                 <div>
-                  <p className="font-mono text-[28px] leading-none font-bold" style={{ color: shade(color) }}>
+                  <p
+                    className="font-mono text-[28px] leading-none font-bold"
+                    style={{ color: shade(color) }}
+                  >
                     {r.points}
                   </p>
-                  <p className="mt-1 text-[11px] font-medium text-muted">{tockLabel(r.points)}</p>
+                  <p className="mt-1 text-[11px] font-medium text-muted">
+                    {tockLabel(r.points)}
+                  </p>
                 </div>
                 <div className="text-right">
                   <p className="font-mono text-[14px] font-semibold text-ink">
@@ -527,7 +625,10 @@ function Summary({
               <div className="mt-4 h-1.5 overflow-hidden rounded-full bg-paper">
                 <div
                   className="meter-fill h-full rounded-full"
-                  style={{ width: `${(r.points / MAX_POINTS) * 100}%`, background: color }}
+                  style={{
+                    width: `${(r.points / MAX_POINTS) * 100}%`,
+                    background: color,
+                  }}
                 />
               </div>
             </article>

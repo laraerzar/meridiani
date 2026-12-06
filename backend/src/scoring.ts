@@ -1,5 +1,12 @@
-import { isInsideCountry, nearestCountryBoundaryDistance } from "./countryShapes.js";
-import { distanceToFeatureKm, featureShape, type FeatureShape } from "./featureShapes.js";
+import {
+  isInsideCountry,
+  nearestCountryBoundaryDistance,
+} from "./countryShapes.js";
+import {
+  distanceToFeatureKm,
+  featureShape,
+  type FeatureShape,
+} from "./featureShapes.js";
 
 export interface LngLat {
   lng: number;
@@ -10,8 +17,9 @@ export const MIN_LEVEL = 1;
 export const MAX_LEVEL = 3;
 
 export const isLevel = (value: unknown): value is number =>
-  Number.isInteger(value) && (value as number) >= MIN_LEVEL && (value as number) <= MAX_LEVEL;
-
+  Number.isInteger(value) &&
+  (value as number) >= MIN_LEVEL &&
+  (value as number) <= MAX_LEVEL;
 
 export type Correctness = "yes" | "partially" | "no";
 export const MAX_POINTS = 1000;
@@ -39,7 +47,11 @@ export const pointsForDistance = (distanceKm: number) =>
     : Math.round(MAX_POINTS * Math.exp(-(distanceKm - 25) / 600));
 
 const correctnessForDistance = (distanceKm: number): Correctness =>
-  distanceKm <= CORRECT_DISTANCE_KM ? "yes" : distanceKm <= PARTIAL_DISTANCE_KM ? "partially" : "no";
+  distanceKm <= CORRECT_DISTANCE_KM
+    ? "yes"
+    : distanceKm <= PARTIAL_DISTANCE_KM
+      ? "partially"
+      : "no";
 
 const resultForDistance = (distanceKm: number) => ({
   distanceKm,
@@ -50,14 +62,17 @@ const resultForDistance = (distanceKm: number) => ({
 export const scoreAnswer = (answer: LngLat, correctAnswer: LngLat) =>
   resultForDistance(distanceInKilometers(answer, correctAnswer));
 
-export const scoreCountryAnswer = (answer: LngLat, _correctAnswer: LngLat, country: string) => {
+export const scoreCountryAnswer = (
+  answer: LngLat,
+  _correctAnswer: LngLat,
+  country: string,
+) => {
   if (isInsideCountry(answer, country)) {
     return { distanceKm: 0, correctness: "yes" as const, points: MAX_POINTS };
   }
 
   return resultForDistance(nearestCountryBoundaryDistance(answer, country));
 };
-
 
 export const scoreFeatureAnswer = (answer: LngLat, shape: FeatureShape) =>
   resultForDistance(distanceToFeatureKm(answer, shape));
@@ -69,14 +84,21 @@ export const TIME_GRACE_MS = 500;
 // množitelj točk za hiter in počasen odgovor
 const LEVEL_RULES: Record<number, { fast: number; slow: number }> = {
   1: { fast: 1, slow: 1 }, // lahka
-  2: { fast: 1.5, slow: 1 }, // srednja 
-  3: { fast: 2, slow: 0 },   // težka
+  2: { fast: 1.5, slow: 1 }, // srednja
+  3: { fast: 2, slow: 0 }, // težka
 };
 
-export const applyLevelRules = (basePoints: number, level: number, answerTimeMs: number) => {
+export const applyLevelRules = (
+  basePoints: number,
+  level: number,
+  answerTimeMs: number,
+) => {
   const rule = LEVEL_RULES[level] ?? LEVEL_RULES[MIN_LEVEL];
   const isFast = answerTimeMs <= BONUS_WINDOW_MS + TIME_GRACE_MS;
-  return { points: Math.round(basePoints * (isFast ? rule.fast : rule.slow)), isFast };
+  return {
+    points: Math.round(basePoints * (isFast ? rule.fast : rule.slow)),
+    isFast,
+  };
 };
 
 // enako točkovanje za /check, igre na zemljevidu in shranjevanje
@@ -85,7 +107,9 @@ export const scoreQuestion = (
   answer: LngLat,
 ) => {
   const correctAnswer = { lng: question.lng, lat: question.lat };
-  const shape = question.country ? undefined : (featureShape(question.id) ?? undefined);
+  const shape = question.country
+    ? undefined
+    : (featureShape(question.id) ?? undefined);
   const score = question.country
     ? scoreCountryAnswer(answer, correctAnswer, question.country)
     : shape
@@ -94,4 +118,3 @@ export const scoreQuestion = (
 
   return { correctAnswer, shape, ...score };
 };
-

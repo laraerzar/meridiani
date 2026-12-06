@@ -1,10 +1,4 @@
-import type {
-  Feature,
-  FeatureCollection,
-  GeoJsonProperties,
-  Geometry,
-  Position,
-} from 'geojson';
+import type { Feature, FeatureCollection, GeoJsonProperties, Geometry, Position } from 'geojson';
 
 export interface LngLat {
   lng: number;
@@ -166,7 +160,7 @@ export interface MapGame {
 }
 
 export interface MapAnswerFeedback extends QuestionAnswerFeedback {
-  basePoints: number;   
+  basePoints: number;
   bonusPoints: number;
   answerTimeMs: number;
   withinTimeLimit: boolean;

@@ -25,7 +25,7 @@ import QuestionPanel, { type QuestionFeedback } from './components/QuestionPanel
 import ResultSummary, { type ResultSummaryContent } from './components/ResultSummary';
 import europeGeoJson from '../../ui/api/europe.geo.json';
 import styles from './App.module.css';
-import {setWorkerUrl} from 'maplibre-gl';
+import { setWorkerUrl } from 'maplibre-gl';
 import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url';
 setWorkerUrl(workerUrl);
 
@@ -368,9 +368,7 @@ const App = () => {
                   <input
                     type="checkbox"
                     checked={Boolean(mapDisplay.country)}
-                    onChange={(event) =>
-                      setMapDisplay((display) => ({ ...display, country: event.target.checked }))
-                    }
+                    onChange={(event) => setMapDisplay((display) => ({ ...display, country: event.target.checked }))}
                   />{' '}
                   Country labels
                 </label>
@@ -378,9 +376,7 @@ const App = () => {
                   <input
                     type="checkbox"
                     checked={Boolean(mapDisplay.city)}
-                    onChange={(event) =>
-                      setMapDisplay((display) => ({ ...display, city: event.target.checked }))
-                    }
+                    onChange={(event) => setMapDisplay((display) => ({ ...display, city: event.target.checked }))}
                   />{' '}
                   City labels
                 </label>
@@ -388,9 +384,7 @@ const App = () => {
                   <input
                     type="checkbox"
                     checked={Boolean(mapDisplay.navigation)}
-                    onChange={(event) =>
-                      setMapDisplay((display) => ({ ...display, navigation: event.target.checked }))
-                    }
+                    onChange={(event) => setMapDisplay((display) => ({ ...display, navigation: event.target.checked }))}
                   />{' '}
                   Navigation
                 </label>

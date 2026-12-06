@@ -88,14 +88,13 @@ export const getQuestionsForType = async (type: QuestionType): Promise<Question[
   return data;
 };
 
-export const getLeaderboard = async (gameModeId: number): Promise<LeaderboardEntry[]> => {
-  const query = new URLSearchParams({ gameModeId: String(gameModeId) });
+export const getLeaderboard = async (mode: QuestionType, level: number): Promise<LeaderboardEntry[]> => {
+  const query = new URLSearchParams({ mode, level: String(level) });
   const data = await requestJson(`/leaderboard?${query}`);
 
   if (!Array.isArray(data) || !data.every(isLeaderboardEntry)) {
     throw new TypeError('Invalid leaderboard returned by the API');
   }
-
   return data;
 };
 

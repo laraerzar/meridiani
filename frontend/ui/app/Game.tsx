@@ -39,8 +39,7 @@ import {
 } from '@/service/countryGuessService';
 import { getMapGeoData } from '@/service/geoService';
 import { QuestionType } from '@/api/types';
-import { checkQuestionAnswer, getLeaderboard, getQuestionsForType } from '@/service/questionsService';
-import { answerMapQuestion, createMapGame } from '@/api/apiQuestionsService';
+import { answerMapQuestion, createMapGame, getLeaderboard } from '@/api/apiQuestionsService';
 import { BONUS_WINDOW_MS, MIN_LEVEL, maxPointsForLevel } from './levels';
 import { GameData } from './useGame';
 import { saveGameResult } from '@/service/resultsService';
@@ -70,11 +69,10 @@ const COUNTRY_GUESS_SUMMARY_CONTENT: ResultSummaryContent = {
   ...RESULT_SUMMARY_CONTENT,
   ...gameText.countryGuess.results,
 };
-// Lestvice so po točkah, igra Ugotovi državo pa za zdaj rezultatov še ne shranjuje
-const LEADERBOARD_TABS = GAME_MODES.filter((mode) => mode.kind === 'map').map(({ id, name }) => ({
-  id: String(id),
-  label: name,
-}));
+
+const MAP_MODES = GAME_MODES.filter((mode) => mode.kind === 'map');
+const LEADERBOARD_TABS = MAP_MODES.map(({ type, name }) => ({ id: type, label: name }));
+const LEVEL_TABS = gameText.levels.names.map((name, index) => ({ id: String(index + 1), label: name }));
 
 const maxPointsPerQuestion = 1000;
 const pointsPerCountryHit = 1;
@@ -116,12 +114,14 @@ function Game() {
   const [isMapLoaded, setIsMapLoaded] = useState(false);
   const [isHelpOpen, setIsHelpOpen] = useState(false);
   const [isAuthOpen, setIsAuthOpen] = useState(false);
-  const [leaderboardData, setLeaderboardData] = useState<{
-    modeId: number;
-    entries: ComponentLeaderboardEntry[];
-  } | null>(null);
-  const [leaderboardModeId, setLeaderboardModeId] = useState(GAME_MODES[0].id);
-  const [loadingLeaderboardModeId, setLoadingLeaderboardModeId] = useState<number | null>(GAME_MODES[0].id);
+  const [leaderboardMode, setLeaderboardMode] = useState<QuestionType>(MAP_MODES[0].type);
+  const [leaderboardLevel, setLeaderboardLevel] = useState(1);
+  const leaderboardKey = `${leaderboardMode}:${leaderboardLevel}`;
+  const [leaderboardData, setLeaderboardData] = useState<{ key: string; entries: ComponentLeaderboardEntry[] } | null>(
+    null,
+  );
+  const [loadingLeaderboardKey, setLoadingLeaderboardKey] = useState<string | null>(leaderboardKey);
+
   const leaderboardRequestId = useRef(0);
   const [mapError, setMapError] = useState<string | null>(null);
   const [saveStatus, setSaveStatus] = useState<SaveStatus>('idle');
@@ -132,9 +132,9 @@ function Game() {
   const [leaderboardError, setLeaderboardError] = useState<string | null>(null);
   const gameState = game.phase;
   const display = game.activeMode?.display ?? DEFAULT_DISPLAY;
-  const leaderboards = leaderboardData?.modeId === leaderboardModeId ? leaderboardData.entries : [];
-  const isLoadingLeaderboards = loadingLeaderboardModeId === leaderboardModeId;
-  const activeLeaderboardError = loadingLeaderboardModeId === null ? leaderboardError : null;
+  const leaderboards = leaderboardData?.key === leaderboardKey ? leaderboardData.entries : [];
+  const isLoadingLeaderboards = loadingLeaderboardKey === leaderboardKey;
+  const activeLeaderboardError = loadingLeaderboardKey === null ? leaderboardError : null;
   const currentQuestion = game.questions[game.questionIndex];
   const isAnswerSubmitted = game.questionResults[game.questionIndex] !== undefined;
   const feedback = game.answerFeedbacks[game.questionIndex];
@@ -577,40 +577,27 @@ function Game() {
     return () => controller.abort();
   }, []);
 
+  const isSaved = saveStatus === 'saved';
+
   useEffect(() => {
     const requestId = ++leaderboardRequestId.current;
+    setLoadingLeaderboardKey(leaderboardKey);
+    setLeaderboardError(null);
 
-    void getLeaderboard(leaderboardModeId)
+    void getLeaderboard(leaderboardMode, leaderboardLevel)
       .then((entries) => {
-        if (requestId === leaderboardRequestId.current) {
-          setLeaderboardData({ modeId: leaderboardModeId, entries });
-        }
+        if (requestId === leaderboardRequestId.current) setLeaderboardData({ key: leaderboardKey, entries });
       })
       .catch((error: unknown) => {
-        if (requestId === leaderboardRequestId.current) {
+        if (requestId === leaderboardRequestId.current)
           setLeaderboardError(gameText.errors.leaderboardUnavailable(errorMessage(error)));
-        }
       })
       .finally(() => {
-        if (requestId === leaderboardRequestId.current) {
-          setLoadingLeaderboardModeId(null);
-        }
+        if (requestId === leaderboardRequestId.current) setLoadingLeaderboardKey(null);
       });
+  }, [leaderboardMode, leaderboardLevel, leaderboardKey, isSaved]);
 
-    return () => {
-      if (requestId === leaderboardRequestId.current) {
-        leaderboardRequestId.current += 1;
-      }
-    };
-  }, [leaderboardModeId]);
-
-  const selectLeaderboardMode = (tabId: string) => {
-    const modeId = Number(tabId);
-    if (modeId === leaderboardModeId) return;
-    setLeaderboardModeId(modeId);
-    setLoadingLeaderboardModeId(modeId);
-    setLeaderboardError(null);
-  };
+  const selectLeaderboardMode = (tabId: string) => setLeaderboardMode(tabId as QuestionType);
 
   return (
     <main className={styles.shell}>
@@ -768,8 +755,12 @@ function Game() {
           currentPlayerName={currentPlayer}
           content={LEADERBOARD_CONTENT}
           tabs={LEADERBOARD_TABS}
-          activeTabId={String(leaderboardModeId)}
+          activeTabId={leaderboardMode}
           onTabChange={selectLeaderboardMode}
+          subTabs={LEVEL_TABS}
+          activeSubTabId={String(leaderboardLevel)}
+          onSubTabChange={(id) => setLeaderboardLevel(Number(id))}
+          subTabsLabel={gameText.levels.label}
           isLoading={isLoadingLeaderboards}
           loadingLabel={<AppLoadingSpinner label={gameText.leaderboard.loadingState} />}
         />
