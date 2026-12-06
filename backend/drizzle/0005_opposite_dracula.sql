@@ -1,0 +1,1 @@
+ALTER TABLE "map_game_rounds" ADD COLUMN "hint_used" boolean DEFAULT false NOT NULL;

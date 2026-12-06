@@ -119,6 +119,7 @@ const scoreMapGame = async (
       basePoints: round.basePoints ?? 0,
       distanceKm: round.distanceKm,
       answerTimeMs: round.answerTimeMs,
+      hintUsed: round.hintUsed,
     }),
   );
 

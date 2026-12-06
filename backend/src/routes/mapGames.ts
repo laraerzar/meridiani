@@ -175,6 +175,7 @@ mapGamesRouter.post("/:gameId/answer", async (req, res) => {
         distanceKm: score.distanceKm,
         basePoints: score.points,
         points,
+        hintUsed: hintUsed === true,
       })
       .where(
         and(

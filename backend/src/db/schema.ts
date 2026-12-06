@@ -101,6 +101,7 @@ export const mapGameRounds = pgTable(
     distanceKm: doublePrecision("distance_km"),
     basePoints: integer("base_points"),
     points: integer("points"),
+    hintUsed: boolean("hint_used").notNull().default(false),
   },
   (t) => [primaryKey({ columns: [t.gameId, t.position] })],
 );
