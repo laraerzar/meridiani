@@ -59,7 +59,7 @@ mapGamesRouter.post("/", async (req, res) => {
     })
     .from(questions)
     .where(eq(questions.category, gameModeCategories[mode]))
-    .orderBy(sql`random()`)
+    .orderBy(sql`abs(${questions.difficulty} - ${level}) asc, random()`)
     .limit(QUESTIONS_PER_GAME);
 
   if (rows.length === 0) {

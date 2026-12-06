@@ -65,6 +65,7 @@ export const questions = pgTable("questions", {
   lat: doublePrecision("lat").notNull(),
   // Ime v europe.geo.json, nastavljeno samo, ko je odgovor država
   country: text("country"),
+  difficulty: integer("difficulty").notNull().default(1),
 });
 
 export const mapGames = pgTable(

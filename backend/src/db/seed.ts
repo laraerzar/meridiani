@@ -27,6 +27,7 @@ try {
           lng: sql`excluded.lng`,
           lat: sql`excluded.lat`,
           country: sql`excluded.country`,
+          difficulty: sql`excluded.difficulty`,
         },
       });
 

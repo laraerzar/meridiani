@@ -43,6 +43,13 @@
       "when": 1796580892003,
       "tag": "0005_opposite_dracula",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1796583400761,
+      "tag": "0006_purple_lionheart",
+      "breakpoints": true
     }
   ]
 }
