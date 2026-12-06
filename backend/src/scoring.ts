@@ -77,7 +77,7 @@ export const scoreCountryAnswer = (
 export const scoreFeatureAnswer = (answer: LngLat, shape: FeatureShape) =>
   resultForDistance(distanceToFeatureKm(answer, shape));
 
-export const BONUS_WINDOW_MS = 5_000;
+export const BONUS_WINDOW_MS = 8_000;
 // majhna toleranca med shownAt in prikazom vprašanja
 export const TIME_GRACE_MS = 500;
 

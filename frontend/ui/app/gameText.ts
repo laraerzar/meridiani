@@ -23,8 +23,8 @@ export const gameText = {
     names: ['Lahka', 'Srednja', 'Težka'],
     descriptions: [
       '',
-      'Odgovor v prvih 10 sekundah prinese +50 % točk.',
-      'Točke dobiš le, če odgovoriš v prvih 10 sekundah.',
+      'Odgovor v prvih 8 sekundah prinese +50 % točk.',
+      'Točke dobiš le, če odgovoriš v prvih 8 sekundah.',
     ],
     countdownLabel: 'Čas za polne točke',
     timeUp: ['Brez bonusa', 'Brez bonusa', 'Brez točk'],
